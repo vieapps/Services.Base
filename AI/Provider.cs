@@ -24,7 +24,6 @@ namespace net.vieapps.Services.AI
 	/// <remarks>Provider selection, logical retry, business authorization and observability persistence remain outside the adapter.</remarks>
 	public abstract class Provider : IDisposable, IAsyncDisposable
 	{
-		#region Provider contract and lifecycle
 		/// <summary>
 		/// Gets the provider-profile configuration assigned during registry initialization
 		/// </summary>
@@ -68,9 +67,8 @@ namespace net.vieapps.Services.AI
 		/// </summary>
 		public void Dispose()
 			=> this.DisposeAsync().Execute(true);
-		#endregion
 
-		#region Provider request, transport and response helpers
+		#region Helpers: transport, request, response 
 		/// <summary>
 		/// Identifies execution-owned option keys excluded from native provider payloads
 		/// </summary>
@@ -352,13 +350,13 @@ namespace net.vieapps.Services.AI
 					httpRequest.Content = new StringContent(body, Encoding.UTF8, "application/json");
 					foreach (var header in headers)
 						httpRequest.Headers.Add(header.Key, header.Value);
-					usage.InputBytes = Encoding.UTF8.GetByteCount(body);
+					usage.InputBytes = body.CountBytes();
 					usage.ModelRequests = 1;
 					using (var response = await httpRequest.SendHttpRequestAsync(timeout: timeout, cancellationToken: cancellationToken).ConfigureAwait(false))
 					{
 						var content = await response.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 						CheckCancellation(cancellationToken, usage);
-						usage.OutputBytes = Encoding.UTF8.GetByteCount(content);
+						usage.OutputBytes = content.CountBytes();
 						if (!(ParseJson(content) is JObject json))
 							throw new JsonReaderException("AI provider response must be a JSON object");
 						usage.Status = "ok";
@@ -386,7 +384,7 @@ namespace net.vieapps.Services.AI
 						code = providerCode.ToString();
 				}
 				catch (JsonException) { }
-				usage.OutputBytes = exception.Body == null ? (long?)null : Encoding.UTF8.GetByteCount(exception.Body);
+				usage.OutputBytes = exception.Body == null ? (long?)null : exception.Body.CountBytes();
 				// Do not retain the raw error body through an inner RemoteServerException.
 				throw Failure(new ProviderException($"AI provider returned HTTP {status}")
 				{
@@ -482,6 +480,54 @@ namespace net.vieapps.Services.AI
 			return null;
 		}
 		#endregion
+
+	}
+
+	/// <summary>
+	/// Presents the configuration boundary of a logical provider profile
+	/// </summary>
+	/// <remarks>The registry copies this configuration before initializing a replacement instance. Active profiles are not updated by mutating the supplied object.</remarks>
+	public class ProviderInfo
+	{
+		/// <summary>
+		/// Gets or Sets the unique logical provider-profile key, resolved without regard to case
+		/// </summary>
+		public string Name { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the optional friendly display name
+		/// </summary>
+		public string Title { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the optional description of the profile purpose
+		/// </summary>
+		public string Description { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the CLR implementation type resolved by the existing assembly loader
+		/// </summary>
+		public string Type { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the base endpoint of the provider API or gateway
+		/// </summary>
+		public string Endpoint { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the default model, subject to effective request overrides
+		/// </summary>
+		public string Model { get; set; }
+
+		/// <summary>
+		/// Gets or Sets the credential material used to authenticate the provider API request
+		/// </summary>
+		public string Credential { get; set; }
+
+		/// <summary>
+		/// Gets or Sets provider-specific defaults applied before request options and business request overrides
+		/// </summary>
+		public Dictionary<string, string> Options { get; set; }
 	}
 
 	/// <summary>
@@ -967,49 +1013,6 @@ namespace net.vieapps.Services.AI
 		#endregion
 	}
 
-	#region Provider profile configuration
-	/// <summary>
-	/// Presents the configuration boundary of a logical provider profile
-	/// </summary>
-	/// <remarks>The registry copies this configuration before initializing a replacement instance. Active profiles are not updated by mutating the supplied object.</remarks>
-	public class ProviderInfo
-	{
-		/// <summary>
-		/// Gets or Sets the unique logical provider-profile key, resolved without regard to case
-		/// </summary>
-		public string Name { get; set; }
-		/// <summary>
-		/// Gets or Sets the optional friendly display name
-		/// </summary>
-		public string Title { get; set; }
-		/// <summary>
-		/// Gets or Sets the optional description of the profile purpose
-		/// </summary>
-		public string Description { get; set; }
-		/// <summary>
-		/// Gets or Sets the CLR implementation type resolved by the existing assembly loader
-		/// </summary>
-		public string Type { get; set; }
-		/// <summary>
-		/// Gets or Sets the base endpoint of the provider API or gateway
-		/// </summary>
-		public string Endpoint { get; set; }
-		/// <summary>
-		/// Gets or Sets the default model, subject to effective request overrides
-		/// </summary>
-		public string Model { get; set; }
-		/// <summary>
-		/// Gets or Sets the credential material used to authenticate the provider API request
-		/// </summary>
-		public string Credential { get; set; }
-		/// <summary>
-		/// Gets or Sets provider-specific defaults applied before request options and business request overrides
-		/// </summary>
-		public Dictionary<string, string> Options { get; set; }
-	}
-	#endregion
-
-	#region OpenAI reference provider
 	/// <summary>
 	/// Adapts a single non-streaming OpenAI Responses API request
 	/// </summary>
@@ -1154,9 +1157,9 @@ namespace net.vieapps.Services.AI
 			usage.Status = "completed".IsEquals(status, StringComparison.Ordinal) ? "ok" : status;
 			return new ResponseMessage
 			{
-				Output = refused || texts.Count == 0 ? null : "completed".IsEquals(status, StringComparison.Ordinal)
-					? GetOutput(String.Concat(texts), request, usage)
-					: new JValue(String.Concat(texts)),
+				Output = refused || texts.Count == 0 ? null : "completed".IsEquals(status)
+					? GetOutput(string.Concat(texts), request, usage)
+					: new JValue(string.Concat(texts)),
 				Status = status,
 				Usage = usage,
 				Details = new JObject
@@ -1168,9 +1171,7 @@ namespace net.vieapps.Services.AI
 			};
 		}
 	}
-	#endregion
 
-	#region Anthropic reference provider
 	/// <summary>
 	/// Adapts a single non-streaming Anthropic Messages API request
 	/// </summary>
@@ -1195,10 +1196,7 @@ namespace net.vieapps.Services.AI
 		/// <returns>true for structured-output, remote-mcp, tools or reasoning; otherwise false</returns>
 		/// <remarks>Tools are limited to resolved remote MCP. Actual model support is enforced by the provider API.</remarks>
 		public override bool Supports(string capability)
-			=> "structured-output".IsEquals(capability)
-				|| "remote-mcp".IsEquals(capability)
-				|| "tools".IsEquals(capability)
-				|| "reasoning".IsEquals(capability);
+			=> "structured-output".IsEquals(capability)	|| "remote-mcp".IsEquals(capability) || "tools".IsEquals(capability) || "reasoning".IsEquals(capability);
 
 		/// <summary>
 		/// Builds, sends and normalizes one non-streaming Anthropic Messages API attempt
@@ -1215,66 +1213,88 @@ namespace net.vieapps.Services.AI
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			var model = this.GetModel(request);
-			var payload = GetPayloadOptions(request);
+			var payload = Provider.GetPayloadOptions(request);
 			payload["model"] = model;
 			if (payload["input"] != null || payload["instructions"] != null)
 				throw new ProviderException("Anthropic Messages uses RequestMessage instructions and input") { Code = "invalid-request" };
+
 			if (string.IsNullOrWhiteSpace(request.Instructions))
 				payload.Remove("system");
 			else
 				payload["system"] = request.Instructions;
-			payload["messages"] = new JArray(new JObject { ["role"] = "user", ["content"] = GetInputText(request) });
+
+			payload["messages"] = new JArray(new JObject
+			{
+				["role"] = "user",
+				["content"] = Provider.GetInputText(request)
+			});
 			if (payload["max_tokens"]?.Type != JTokenType.Integer || !Int32.TryParse(payload["max_tokens"].ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxTokens) || maxTokens <= 0)
 				throw new ProviderException("Anthropic requires a positive max_tokens option") { Code = "invalid-request" };
-			if (payload["output_config"] != null && !(payload["output_config"] is JObject))
-				throw new ProviderException("Anthropic output_config must be a JSON object") { Code = "invalid-request" };
-			var outputConfig = payload["output_config"] as JObject ?? new JObject();
+
+			var outputConfig = payload.Get<JObject>("output_config") ?? throw new ProviderException("Anthropic output_config must be a JSON object") { Code = "invalid-request" };
 			if (outputConfig["format"] != null || payload["output_format"] != null)
 				throw new ProviderException("Use RequestMessage.Schema for structured output") { Code = "invalid-request" };
+
 			if (request.Schema != null)
 			{
-				outputConfig["format"] = new JObject { ["type"] = "json_schema", ["schema"] = request.Schema.Clone(onError: exception => throw exception) };
+				outputConfig["format"] = new JObject
+				{
+					["type"] = "json_schema",
+					["schema"] = request.Schema.Clone(true)
+				};
 				payload["output_config"] = outputConfig;
+			}
+
+			var beta = Provider.GetOption(request, "anthropic-beta")?.ToString();
+			var tools = Provider.GetMcpToolNames(request);
+			if (tools.Count > 0)
+			{
+				var name = Provider.GetOption(request, "mcp-server-label")?.Clone(true) ?? new JValue("vieapps");
+				var server = new JObject
+				{
+					["type"] = "url",
+					["name"] = name,
+					["url"] = Provider.GetMcpEndpoint(request)
+				};
+				var authorization = Provider.GetOption(request, "mcp-authorization");
+				if (authorization != null && authorization.Type != JTokenType.Null)
+					server["authorization_token"] = authorization.Clone(true);
+				
+				var configs = new JObject();
+				foreach (var tool in tools)
+					configs[tool] = new JObject
+					{
+						["enabled"] = true
+					};
+
+				payload["mcp_servers"] = new JArray(server);
+				payload["tools"] = new JArray(new JObject
+				{
+					["type"] = "mcp_toolset",
+					["mcp_server_name"] = name.Clone(true),
+					["default_config"] = new JObject { ["enabled"] = false },
+					["configs"] = configs
+				});
+				var betas = (beta ?? "").ToList(',', true);
+				if (!betas.Any(value => value.IsStartsWith("mcp-client-")))
+					betas.Add("mcp-client-2025-11-20");
+				beta = betas.Join(",");
 			}
 
 			var headers = new Dictionary<string, string>
 			{
 				["x-api-key"] = this.Info.Credential,
-				["anthropic-version"] = GetOption(request, "anthropic-version")?.ToString() ?? "2023-06-01"
+				["anthropic-version"] = Provider.GetOption(request, "anthropic-version")?.ToString() ?? "2023-06-01"
 			};
-			var beta = GetOption(request, "anthropic-beta")?.ToString();
-			var tools = GetMcpToolNames(request);
-			if (tools.Count > 0)
-			{
-				var name = GetOption(request, "mcp-server-label")?.Clone(onError: exception => throw exception) ?? new JValue("vieapps");
-				var server = new JObject { ["type"] = "url", ["name"] = name, ["url"] = GetMcpEndpoint(request) };
-				var authorization = GetOption(request, "mcp-authorization");
-				if (authorization != null && authorization.Type != JTokenType.Null)
-					server["authorization_token"] = authorization.Clone(onError: exception => throw exception);
-				var configs = new JObject();
-				foreach (var tool in tools)
-					configs[tool] = new JObject { ["enabled"] = true };
-				payload["mcp_servers"] = new JArray(server);
-				payload["tools"] = new JArray(new JObject
-				{
-					["type"] = "mcp_toolset",
-					["mcp_server_name"] = name.Clone(onError: exception => throw exception),
-					["default_config"] = new JObject { ["enabled"] = false },
-					["configs"] = configs
-				});
-				var betas = (beta ?? "").Split(',').Select(value => value.Trim()).Where(value => value.Length > 0).ToList();
-				if (!betas.Any(value => value.IsStartsWith("mcp-client-", StringComparison.Ordinal)))
-					betas.Add("mcp-client-2025-11-20");
-				beta = String.Join(",", betas);
-			}
 			if (!string.IsNullOrWhiteSpace(beta))
 				headers["anthropic-beta"] = beta;
 
 			var usage = this.CreateUsage(model);
 			var json = await this.SendAsync(request, payload, "messages", headers, usage, cancellationToken).ConfigureAwait(false);
-			CheckCancellation(cancellationToken, usage);
-			var response = NormalizeResponse(request, json, usage);
-			CheckCancellation(cancellationToken, usage);
+			Provider.CheckCancellation(cancellationToken, usage);
+
+			var response = AnthropicProvider.NormalizeResponse(request, json, usage);
+			Provider.CheckCancellation(cancellationToken, usage);
 			return response;
 		}
 
@@ -1290,43 +1310,55 @@ namespace net.vieapps.Services.AI
 		/// <exception cref="StructuredOutputException">Completed structured output cannot be parsed</exception>
 		internal static ResponseMessage NormalizeResponse(RequestMessage request, JObject json, UsageInfo usage)
 		{
-			var providerUsage = json["usage"] as JObject;
+			var providerUsage = json.Get<JObject>("usage");
 			var uncachedInput = GetTokenCount(providerUsage, "input_tokens", usage);
 			usage.CachedInputTokens = GetTokenCount(providerUsage, "cache_read_input_tokens", usage);
 			usage.CacheCreationInputTokens = GetTokenCount(providerUsage, "cache_creation_input_tokens", usage);
+
 			// Anthropic reports uncached input separately; canonical input includes all three categories.
 			usage.InputTokens = uncachedInput.HasValue ? SumTokenCounts(usage, uncachedInput, usage.CachedInputTokens, usage.CacheCreationInputTokens) : (long?)null;
 			usage.OutputTokens = GetTokenCount(providerUsage, "output_tokens", usage);
 			usage.ReasoningTokens = GetTokenCount(providerUsage?["output_tokens_details"], "thinking_tokens", usage);
 			usage.TotalTokens = usage.InputTokens.HasValue && usage.OutputTokens.HasValue ? SumTokenCounts(usage, usage.InputTokens, usage.OutputTokens) : (long?)null;
+
 			if (json["model"]?.Type == JTokenType.String)
 				usage.Model = json["model"].Value<string>();
+
 			if (!"message".IsEquals(json["type"]?.ToString(), StringComparison.Ordinal) || !(json["content"] is JArray content) || json["stop_reason"]?.Type != JTokenType.String)
 				throw Failure(new ProviderException("Anthropic returned an invalid message response") { Code = "invalid-response" }, usage);
+
 			var reason = json["stop_reason"].Value<string>();
 			var status = "end_turn".IsEquals(reason, StringComparison.Ordinal) || "stop_sequence".IsEquals(reason, StringComparison.Ordinal) ? "completed"
 				: "refusal".IsEquals(reason, StringComparison.Ordinal) ? "refused"
 				: "tool_use".IsEquals(reason, StringComparison.Ordinal) ? "requires-action"
 				: "incomplete";
+
 			var blocks = content.OfType<JObject>().ToList();
 			var texts = blocks.Where(block => "text".IsEquals(block["type"]?.ToString(), StringComparison.Ordinal) && block["text"]?.Type == JTokenType.String).Select(block => block["text"].Value<string>()).ToList();
+
 			usage.MCPCalls = blocks.Count(block => "mcp_tool_use".IsEquals(block["type"]?.ToString(), StringComparison.Ordinal));
 			usage.ToolCalls = usage.MCPCalls + blocks.Count(block => "tool_use".IsEquals(block["type"]?.ToString(), StringComparison.Ordinal) || "server_tool_use".IsEquals(block["type"]?.ToString(), StringComparison.Ordinal));
-			if (blocks.Any(block => "tool_use".IsEquals(block["type"]?.ToString(), StringComparison.Ordinal)))
+
+			if (blocks.Any(block => "tool_use".IsEquals(block["type"]?.ToString())))
 				status = "requires-action";
-			if ("completed".IsEquals(status, StringComparison.Ordinal) && texts.Count == 0)
+
+			if ("completed".IsEquals(status) && texts.Count == 0)
 				throw Failure(new ProviderException("Anthropic completed without text output") { Code = "invalid-response" }, usage);
-			usage.Status = "completed".IsEquals(status, StringComparison.Ordinal) ? "ok" : status;
+
+			usage.Status = "completed".IsEquals(status) ? "ok" : status;
 			return new ResponseMessage
 			{
-				Output = "refused".IsEquals(status, StringComparison.Ordinal) || texts.Count == 0 ? null : "completed".IsEquals(status, StringComparison.Ordinal)
-					? GetOutput(String.Concat(texts), request, usage)
-					: new JValue(String.Concat(texts)),
+				Output = "refused".IsEquals(status) || texts.Count == 0 ? null : "completed".IsEquals(status)
+					? Provider.GetOutput(string.Concat(texts), request, usage)
+					: new JValue(string.Concat(texts)),
 				Status = status,
 				Usage = usage,
-				Details = new JObject { ["id"] = json["id"]?.Clone(onError: exception => throw exception), ["stop_reason"] = reason }
+				Details = new JObject
+				{
+					["id"] = json["id"]?.Clone(true),
+					["stop_reason"] = reason
+				}
 			};
 		}
 	}
-	#endregion
 }

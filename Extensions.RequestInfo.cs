@@ -807,5 +807,22 @@ namespace net.vieapps.Services
 		/// <returns></returns>
 		public static bool IsAuthenticated(this RequestInfo requestInfo)
 			=> requestInfo?.Session?.User != null && requestInfo.Session.User.IsAuthenticated;
+
+		/// <summary>
+		/// Determines the user in this request is crawlerbot or not
+		/// </summary>
+		/// <param name="requestInfo"></param>
+		/// <param name="name"></param>
+		/// <returns></returns>
+		public static bool IsCrawlerbot(this RequestInfo requestInfo, out string name)
+			=> (requestInfo.Session?.AppAgent ?? "").IsCrawlerbot(out name);
+
+		/// <summary>
+		/// Determines the user in this request is crawlerbot or not
+		/// </summary>
+		/// <param name="requestInfo"></param>
+		/// <returns></returns>
+		public static bool IsCrawlerbot(this RequestInfo requestInfo)
+			=> requestInfo.IsCrawlerbot(out var _);
 	}
 }

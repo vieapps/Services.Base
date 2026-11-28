@@ -398,7 +398,7 @@ namespace net.vieapps.Services
 		public bool IsDebugLowAuthorizationsEnabled => this.IsDebugLogEnabled || (this.IsDebugAuthorizationsEnabled && "true".IsEquals(this._isDebugLowAuthorizationsEnabled ?? (this._isDebugLowAuthorizationsEnabled = UtilityService.GetAppSetting("Logs:Authorizations:LowLevel", "false"))));
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="developerID">The identity of the developer</param>
@@ -410,11 +410,11 @@ namespace net.vieapps.Services
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
-		protected virtual bool WriteServiceLog(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+		internal protected virtual bool WriteServiceLog(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
 			=> Extensions.WriteServiceLog(correlationID ?? UtilityService.NewUUID, developerID, appID, logger ?? this.Logger, logs, exception, serviceName, objectName, mode);
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="developerID">The identity of the developer</param>
@@ -426,150 +426,11 @@ namespace net.vieapps.Services
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
-		protected virtual Task<bool> WriteServiceLogAsync(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+		internal protected virtual Task<bool> WriteServiceLogAsync(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
 			=> Task.FromResult(this.WriteServiceLog(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode));
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logger">The local logger</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		internal protected virtual Task WriteLogsAsync(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLogAsync(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logger">The local logger</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, string developerID, string appID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, developerID, appID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="logger">The local logger</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, null, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, string developerID, string appID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, developerID, appID, this.Logger, logs, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, null, this.Logger, logs, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, string developerID, string appID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, developerID, appID, this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, null, this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="requestInfo">The request information</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(requestInfo.CorrelationID, requestInfo.Session?.DeveloperID, requestInfo.Session?.AppID, this.Logger, logs, exception, requestInfo.ServiceName, requestInfo.ObjectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="requestInfo">The request information</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="mode">The logging mode</param>
-		/// <returns></returns>
-		protected virtual Task WriteLogsAsync(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(requestInfo.CorrelationID, requestInfo.Session?.DeveloperID, requestInfo.Session?.AppID, this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, requestInfo.ServiceName, requestInfo.ObjectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logger">The local logger</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="logger">The local logger</param>
@@ -578,26 +439,12 @@ namespace net.vieapps.Services
 		/// <param name="serviceName">The name of service</param>
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+		/// <returns></returns>
+		internal protected virtual bool WriteServiceLog(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
 			=> this.WriteServiceLog(correlationID, null, null, logger, logs, exception, serviceName, objectName, mode);
 
 		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logger">The local logger</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, string developerID, string appID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, developerID, appID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
+		/// Writes the logs into centralized logging system
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="logger">The local logger</param>
@@ -606,25 +453,12 @@ namespace net.vieapps.Services
 		/// <param name="serviceName">The name of service</param>
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, null, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
+		/// <returns></returns>
+		protected virtual bool WriteServiceLog(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="logs">The logs</param>
-		/// <param name="exception">The exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, string developerID, string appID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, developerID, appID, this.Logger, logs, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="logs">The logs</param>
@@ -632,25 +466,12 @@ namespace net.vieapps.Services
 		/// <param name="serviceName">The name of service</param>
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, null, this.Logger, logs, exception, serviceName, objectName, mode);
+		/// <returns></returns>
+		internal protected virtual bool WriteServiceLog(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, null, logs, exception, serviceName, objectName, mode);
 
 		/// <summary>
-		/// Writes the logs into centerlized logging system
-		/// </summary>
-		/// <param name="correlationID">The identity for tracking the correlation</param>
-		/// <param name="developerID">The identity of the developer</param>
-		/// <param name="appID">The identity of the app</param>
-		/// <param name="log">The logs</param>
-		/// <param name="exception">The error exception</param>
-		/// <param name="serviceName">The name of service</param>
-		/// <param name="objectName">The name of object</param>
-		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, string developerID, string appID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, developerID, appID, this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		/// <summary>
-		/// Writes the logs into centerlized logging system
+		/// Writes the logs into centralized logging system
 		/// </summary>
 		/// <param name="correlationID">The identity for tracking the correlation</param>
 		/// <param name="log">The logs</param>
@@ -658,30 +479,89 @@ namespace net.vieapps.Services
 		/// <param name="serviceName">The name of service</param>
 		/// <param name="objectName">The name of object</param>
 		/// <param name="mode">The logging mode</param>
-		protected virtual void WriteLogs(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, null, this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
+		/// <returns></returns>
+		internal protected virtual bool WriteServiceLog(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, null, log, exception, serviceName, objectName, mode);
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="requestInfo">The request information</param>
 		/// <param name="logs">The logs</param>
 		/// <param name="exception">The exception</param>
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
-		protected virtual void WriteLogs(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
+		internal protected virtual bool WriteServiceLog(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
 			=> requestInfo.WriteServiceLogs(this.Logger, logs, exception, mode);
 
 		/// <summary>
-		/// Writes the logs (to centerlized logging system and local logs)
+		/// Writes the logs (to centralized logging system and local logs)
 		/// </summary>
 		/// <param name="requestInfo">The request information</param>
 		/// <param name="log">The logs</param>
 		/// <param name="exception">The exception</param>
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
-		protected virtual void WriteLogs(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> requestInfo.WriteServiceLogs(this.Logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
+		internal protected virtual bool WriteServiceLog(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
+		#endregion
+
+		#region Loggings (wrappers)
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual bool WriteLogs(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual bool WriteLogs(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, null, null, logger, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		protected virtual bool WriteLogs(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual bool WriteLogs(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, null, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual bool WriteLogs(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(correlationID, null, log, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLogAsync(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteLogsAsync(correlationID, null, null, logger, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		protected virtual Task<bool> WriteLogsAsync(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteLogsAsync(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteLogsAsync(correlationID, null, logs, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteLogsAsync(correlationID, null, log, exception, serviceName, objectName, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual bool WriteLogs(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
+			=> requestInfo.WriteServiceLogs(this.Logger, logs, exception, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual void WriteLogs(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
+			=> Task.FromResult(requestInfo.WriteServiceLogs(this.Logger, logs, exception, mode));
+
+		[Obsolete("Please change to use 'WriteServiceLog' method")]
+		internal protected virtual Task<bool> WriteLogsAsync(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
+			=> this.WriteLogsAsync(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
 		#endregion
 
 		#region Services & Sessions
@@ -691,7 +571,7 @@ namespace net.vieapps.Services
 			void tracker(string log, Exception exception)
 			{
 				if (this.IsDebugResultsEnabled)
-					this.WriteLogs(requestInfo.CorrelationID, log, exception, this.ServiceName, objectName);
+					this.WriteServiceLog(requestInfo.CorrelationID, log, exception, this.ServiceName, objectName);
 			}
 			return tracker;
 		}
@@ -873,12 +753,12 @@ namespace net.vieapps.Services
 					if (!@is && !"Users".IsEquals(this.ServiceName))
 						@is = await user.IsSystemAdministratorAsync(correlationID, cancellationToken).ConfigureAwait(false);
 					if (this.IsDebugAuthorizationsEnabled)
-						await this.WriteLogsAsync(correlationID, $"Determines the user ({user.ID}) is system administrator => {@is}", null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+						this.WriteServiceLog(correlationID, $"Determines the user ({user.ID}) is system administrator => {@is}", null, this.ServiceName, "Authorizations");
 					return @is;
 				}
 				catch (Exception ex)
 				{
-					await this.WriteLogsAsync(correlationID, $"Error occurred while determining the user ({user.ID}) is system administrator => {ex.Message}", ex, this.ServiceName, "Authorizations", LogLevel.Error).ConfigureAwait(false);
+					this.WriteServiceLog(correlationID, $"Error occurred while determining the user ({user.ID}) is system administrator => {ex.Message}", ex, this.ServiceName, "Authorizations", LogLevel.Error);
 				}
 			}
 			return false;
@@ -1061,10 +941,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsAdministratorAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is administrator of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is administrator of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 
@@ -1106,10 +986,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsModeratorAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is moderator of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is moderator of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 
@@ -1151,10 +1031,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsEditorAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is editor of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is editor of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 
@@ -1196,10 +1076,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsContributorAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is contributor of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is contributor of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 
@@ -1241,10 +1121,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsViewerAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugLowAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is viewer of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is viewer of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 
@@ -1286,10 +1166,10 @@ namespace net.vieapps.Services
 			correlationID = correlationID ?? UtilityService.NewUUID;
 			var @is = await this.IsDownloaderAsync(user, objectName, await this.GetBusinessObjectAsync(entityInfo, objectID, cancellationToken).ConfigureAwait(false), correlationID, cancellationToken).ConfigureAwait(false);
 			if (this.IsDebugLowAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user is downloader of service/object => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user is downloader of service/object => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID} (Entity: {entityInfo ?? "N/A"})")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 			return @is;
 		}
 		#endregion
@@ -1330,11 +1210,11 @@ namespace net.vieapps.Services
 			}
 
 			if (this.IsDebugAuthorizationsEnabled)
-				await this.WriteLogsAsync(correlationID, $"Determines the user can perform the '{action}' action => {@is}" + "\r\n" +
+				this.WriteServiceLog(correlationID, $"Determines the user can perform the '{action}' action => {@is}" + "\r\n" +
 					$"Object: {objectName ?? "N/A"}{(string.IsNullOrWhiteSpace(objectID) ? "" : $"#{objectID}")}" + "\r\n" +
 					$"User: {user?.ID ?? "N/A"}" + "\r\n\t" + $"- Roles: {user?.Roles?.ToString(", ")}" + "\r\n\t" + $"- Privileges: {(user?.Privileges == null || user.Privileges.Count < 1 ? "None" : user.Privileges.ToJArray().ToString())}" + "\r\n" +
 					$"Privileges for determining: {(privileges ?? this.Privileges)?.ToJson().ToString() ?? "None"}"
-				, null, this.ServiceName, "Authorizations").ConfigureAwait(false);
+				, null, this.ServiceName, "Authorizations");
 
 			return @is;
 		}
@@ -1909,7 +1789,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"Error occurred while invoking a timer action => {ex.Message}", ex, this.ServiceName, "Timers");
+					this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while invoking a timer action => {ex.Message}", ex, this.ServiceName, "Timers");
 				}
 			});
 			this.Timers.Add(timer);
@@ -1934,7 +1814,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					await this.WriteLogsAsync(UtilityService.NewUUID, $"Error occurred while invoking a timer action => {ex.Message}", ex, this.ServiceName, "Timers").ConfigureAwait(false);
+					this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while invoking a timer action => {ex.Message}", ex, this.ServiceName, "Timers");
 				}
 			});
 			this.Timers.Add(timer);
@@ -2037,7 +1917,7 @@ namespace net.vieapps.Services
 			=> requestInfo.GetRuntimeException(exception, message, (msg, ex) =>
 			{
 				stopwatch?.Stop();
-				this.WriteLogs(requestInfo, new List<string>
+				this.WriteServiceLog(requestInfo, new List<string>
 				{
 					$"Error response: {msg}{(stopwatch == null ? "" : $" - Execution times: {stopwatch.GetElapsedTimes()}")}",
 					$"Request: {requestInfo.ToString(this.JsonFormat)}"
@@ -2190,7 +2070,7 @@ namespace net.vieapps.Services
 			}
 			catch (Exception ex)
 			{
-				await this.WriteLogsAsync(requestInfo, $"Error occurred while sending a synchoronizing request to a remote API Gateway [{apiGatewayURI}] => {ex.Message}", ex).ConfigureAwait(false);
+				this.WriteServiceLog(requestInfo, $"Error occurred while sending a synchoronizing request to a remote API Gateway [{apiGatewayURI}] => {ex.Message}", ex);
 				throw;
 			}
 		}
@@ -2350,17 +2230,8 @@ namespace net.vieapps.Services
 				}
 			}
 
-			if (writeLogsIntoFile)
-			{
-				logs += "\r\n\r\n";
-				var filePath = $"{this.MonitorLogFilePath}-{nowLocal:yyyyMMddHH}-monitor.txt";
-				if (!this.CancellationTokenSource.IsCancellationRequested)
-#if NETSTANDARD2_0
-					UtilityService.SaveAsTextAsync(logs, filePath, this.CancellationToken, true).Execute();
-#else
-					File.AppendAllTextAsync(filePath, logs, this.CancellationToken).Execute();
-#endif
-			}
+			if (writeLogsIntoFile && !this.CancellationTokenSource.IsCancellationRequested)
+				(logs + "\r\n\r\n").SaveToAsync($"{this.MonitorLogFilePath}-{nowLocal:yyyyMMddHH}-monitor.txt", this.CancellationToken, true).Execute();
 		}
 
 		/// <summary>
@@ -2413,13 +2284,13 @@ namespace net.vieapps.Services
 		)
 		{
 			this.PrepareNodeID(args);
-			this.WriteLogs(UtilityService.NewUUID, $"Attempting to connect to API Gateway Router [{(Router.GotBackupRouter() ? "Primary: " : "")}{new Uri(Router.GetRouterStrInfo()).GetResolvedURI()}{(Router.GotBackupRouter() ? $" - Backup: {new Uri(Router.GetRouterStrInfo(true)).GetResolvedURI()}" : "")}]");
+			this.WriteServiceLog(UtilityService.NewUUID, $"Attempting to connect to API Gateway Router [{(Router.GotBackupRouter() ? "Primary: " : "")}{new Uri(Router.GetRouterStrInfo()).GetResolvedURI()}{(Router.GotBackupRouter() ? $" - Backup: {new Uri(Router.GetRouterStrInfo(true)).GetResolvedURI()}" : "")}]");
 			return Router.ConnectAsync
 			(
 				// incoming - on connection established
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway incoming channel was established - Session ID: {arguments.SessionId}");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway incoming channel was established - Session ID: {arguments.SessionId}");
 					if (this.State == ServiceState.Initializing)
 						this.State = ServiceState.Ready;
 					Router.IncomingChannel.Update(arguments.SessionId, this.ServiceName, $"Incoming: {this.ServiceURI} @ {this.NodeID}", this.Logger);
@@ -2429,7 +2300,7 @@ namespace net.vieapps.Services
 				(sender, arguments) =>
 				{
 					var mode = Router.ChannelsAreClosedBySystem || (arguments.CloseType.Equals(SessionCloseType.Goodbye) && "wamp.close.normal".IsEquals(arguments.Reason)) ? "closed" : "broken";
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway incoming channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway incoming channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
 					if (this.State == ServiceState.Connected)
 						this.State = ServiceState.Disconnected;
 					onIncomingConnectionBroken?.Invoke(sender, arguments);
@@ -2437,13 +2308,13 @@ namespace net.vieapps.Services
 				// incoming - on connection error
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway incoming channel => {arguments.Exception.Message}", arguments.Exception);
+					this.WriteServiceLog(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway incoming channel => {arguments.Exception.Message}", arguments.Exception);
 					onIncomingConnectionError?.Invoke(sender, arguments);
 				},
 				// outgoing - on connection established
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway outgoing channel was established - Session ID: {arguments.SessionId}");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway outgoing channel was established - Session ID: {arguments.SessionId}");
 					Router.OutgoingChannel.Update(arguments.SessionId, this.ServiceName, $"Outgoing: {this.ServiceURI} @ {this.NodeID}", this.Logger);
 					onOutgoingConnectionEstablished?.Invoke(sender, arguments);
 				},
@@ -2451,19 +2322,19 @@ namespace net.vieapps.Services
 				(sender, arguments) =>
 				{
 					var mode = Router.ChannelsAreClosedBySystem || (arguments.CloseType.Equals(SessionCloseType.Goodbye) && "wamp.close.normal".IsEquals(arguments.Reason)) ? "closed" : "broken";
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway outgoing channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway outgoing channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
 					onOutgoingConnectionBroken?.Invoke(sender, arguments);
 				},
 				// outgoing - on connection error
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway outgoing channel => {arguments.Exception.Message}", arguments.Exception);
+					this.WriteServiceLog(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway outgoing channel => {arguments.Exception.Message}", arguments.Exception);
 					onOutgoingConnectionError?.Invoke(sender, arguments);
 				},
 				// backup - on connection established
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway backup channel was established - Session ID: {arguments.SessionId}");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway backup channel was established - Session ID: {arguments.SessionId}");
 					Router.BackupChannel.Update(arguments.SessionId, this.ServiceName, $"Backup: {this.ServiceURI} @ {this.NodeID}", this.Logger, true);
 					onBackupConnectionEstablished?.Invoke(sender, arguments);
 				},
@@ -2471,17 +2342,17 @@ namespace net.vieapps.Services
 				(sender, arguments) =>
 				{
 					var mode = Router.ChannelsAreClosedBySystem || (arguments.CloseType.Equals(SessionCloseType.Goodbye) && "wamp.close.normal".IsEquals(arguments.Reason)) ? "closed" : "broken";
-					this.WriteLogs(UtilityService.NewUUID, $"The API Gateway backup channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
+					this.WriteServiceLog(UtilityService.NewUUID, $"The API Gateway backup channel was {mode} - {arguments.CloseType} ({(string.IsNullOrWhiteSpace(arguments.Reason) ? "Unknown" : arguments.Reason)})");
 					onBackupConnectionBroken?.Invoke(sender, arguments);
 				},
 				// backup - on connection error
 				(sender, arguments) =>
 				{
-					this.WriteLogs(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway backup channel => {arguments.Exception.Message}", arguments.Exception);
+					this.WriteServiceLog(UtilityService.NewUUID, $"Got an unexpected error of the API Gateway backup channel => {arguments.Exception.Message}", arguments.Exception);
 					onBackupConnectionError?.Invoke(sender, arguments);
 				},
 				this.CancellationToken,
-				exception => this.WriteLogs(UtilityService.NewUUID, $"Error occurred while connecting to API Gateway Router => {exception.Message}", exception)
+				exception => this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while connecting to API Gateway Router => {exception.Message}", exception)
 			);
 		}
 
@@ -2515,7 +2386,7 @@ namespace net.vieapps.Services
 		{
 			try
 			{
-				this.WriteLogs(UtilityService.NewUUID, "Initializing the repository");
+				this.WriteServiceLog(UtilityService.NewUUID, "Initializing the repository");
 				RepositoryStarter.Initialize
 				(
 					new[] { this.GetType().Assembly }.Concat(this.GetType().Assembly.GetReferencedAssemblies()
@@ -2550,7 +2421,7 @@ namespace net.vieapps.Services
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(UtilityService.NewUUID, $"Error occurred while initializing the repository => {ex.Message}", ex);
+				this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while initializing the repository => {ex.Message}", ex);
 			}
 		}
 		#endregion
@@ -2586,14 +2457,14 @@ namespace net.vieapps.Services
 						throw;
 					}
 				}
-				this.WriteLogs(correlationID, $"The service was{(this.State == ServiceState.Disconnected ? " re-" : " ")}registered successful");
+				this.WriteServiceLog(correlationID, $"The service was{(this.State == ServiceState.Disconnected ? " re-" : " ")}registered successful");
 
 				this.ServiceCommunicator?.Dispose();
 				this.ServiceCommunicator = Router.IncomingChannel.Subscribe<CommunicateMessage>
 				(
 					$"messages.services.{this.ServiceName.Trim().ToLower()}",
 					message => this.NodeID.IsEquals(message.ExcludedNodeID) ? Task.CompletedTask : this.ProcessInterCommunicateMessageAsync(message, this.CancellationToken),
-					exception => this.WriteLogsAsync(UtilityService.NewUUID, this.Logger, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
+					exception => this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
 				);
 
 				this.GatewayCommunicator?.Dispose();
@@ -2601,19 +2472,19 @@ namespace net.vieapps.Services
 				(
 					"messages.services.apigateway",
 					message => this.NodeID.IsEquals(message.ExcludedNodeID) ? Task.CompletedTask : this.ProcessGatewayCommunicateMessageAsync(message, this.CancellationToken),
-					exception => this.WriteLogsAsync(UtilityService.NewUUID, this.Logger, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service to API Gateway => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
+					exception => this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while processing an inter-communicate message of {this.ServiceName} service to API Gateway => {exception.Message}", exception, this.ServiceName, "Errors", LogLevel.Error)
 				);
 
-				this.WriteLogs(correlationID, $"The inter-communicate message updater was{(this.State == ServiceState.Disconnected ? " re-" : " ")}subscribed successful");
+				this.WriteServiceLog(correlationID, $"The inter-communicate message updater was{(this.State == ServiceState.Disconnected ? " re-" : " ")}subscribed successful");
 				if (this.State == ServiceState.Disconnected)
-					this.WriteLogs(correlationID, "The service was re-started successful");
+					this.WriteServiceLog(correlationID, "The service was re-started successful");
 				this.State = ServiceState.Connected;
 
 				onSuccess?.Invoke(this);
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(correlationID, $"Cannot{(this.State == ServiceState.Disconnected ? " re-" : " ")}register the service => {ex.Message}", ex);
+				this.WriteServiceLog(correlationID, $"Cannot{(this.State == ServiceState.Disconnected ? " re-" : " ")}register the service => {ex.Message}", ex);
 				onError?.Invoke(ex);
 			}
 		}
@@ -2630,7 +2501,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while sending info to API Gateway => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while sending info to API Gateway => {ex.Message}", ex);
 					onError?.Invoke(ex);
 				}
 
@@ -2642,7 +2513,7 @@ namespace net.vieapps.Services
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(correlationID, $"Error occurred while disposing the services' communicators => {ex.Message}", ex);
+				this.WriteServiceLog(correlationID, $"Error occurred while disposing the services' communicators => {ex.Message}", ex);
 				onError?.Invoke(ex);
 			}
 
@@ -2655,10 +2526,10 @@ namespace net.vieapps.Services
 			catch (Exception ex)
 			{
 				if (ex is WampException && ex.Message.IsContains("wamp.error.no_such_registration"))
-					this.WriteLogs(correlationID, $"Error occurred while disposing the service's instance because no service is registered => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the service's instance because no service is registered => {ex.Message}", ex);
 				else
 				{
-					this.WriteLogs(correlationID, $"Error occurred while disposing the service's instance => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the service's instance => {ex.Message}", ex);
 					onError?.Invoke(ex);
 				}
 			}
@@ -2676,10 +2547,10 @@ namespace net.vieapps.Services
 			catch (Exception ex)
 			{
 				if (ex is WampException && ex.Message.IsContains("wamp.error.no_such_registration"))
-					this.WriteLogs(correlationID, $"Error occurred while disposing the unique service's instance because no service is registered => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the unique service's instance because no service is registered => {ex.Message}", ex);
 				else
 				{
-					this.WriteLogs(correlationID, $"Error occurred while disposing the unique service's instance => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the unique service's instance => {ex.Message}", ex);
 					onError?.Invoke(ex);
 				}
 			}
@@ -2697,10 +2568,10 @@ namespace net.vieapps.Services
 			catch (Exception ex)
 			{
 				if (ex is WampException && ex.Message.IsContains("wamp.error.no_such_registration"))
-					this.WriteLogs(correlationID, $"Error occurred while disposing the sync service's instance because no service is registered => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the sync service's instance because no service is registered => {ex.Message}", ex);
 				else
 				{
-					this.WriteLogs(correlationID, $"Error occurred while disposing the sync service's instance => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the sync service's instance => {ex.Message}", ex);
 					onError?.Invoke(ex);
 				}
 			}
@@ -2724,12 +2595,12 @@ namespace net.vieapps.Services
 			try
 			{
 				this.MessagingService = Router.OutgoingChannel.GetService<IMessagingService>(ProxyInterceptor.Create());
-				this.WriteLogs(correlationID, $"The helper services are{(this.State == ServiceState.Disconnected ? " re-" : " ")}initialized");
+				this.WriteServiceLog(correlationID, $"The helper services are{(this.State == ServiceState.Disconnected ? " re-" : " ")}initialized");
 				onSuccess?.Invoke(this);
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(correlationID, $"Error occurred while{(this.State == ServiceState.Disconnected ? " re-" : " ")}initializing the helper services", ex);
+				this.WriteServiceLog(correlationID, $"Error occurred while{(this.State == ServiceState.Disconnected ? " re-" : " ")}initializing the helper services", ex);
 				onError?.Invoke(ex);
 			}
 			return Task.CompletedTask;
@@ -2795,7 +2666,7 @@ namespace net.vieapps.Services
 							}
 							catch (Exception ex)
 							{
-								await this.WriteLogsAsync(UtilityService.NewUUID, $"Error occurred while sending a sync request to API Gateway => {ex.Message}", ex).ConfigureAwait(false);
+								this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while sending a sync request to API Gateway => {ex.Message}", ex);
 							}
 						}, (Int32.TryParse(UtilityService.GetAppSetting($"{this.ServiceName}:Timer:Interval:Sync"), out var syncInterval) && syncInterval > 0 ? syncInterval : 7) * 60);
 
@@ -2831,7 +2702,7 @@ namespace net.vieapps.Services
 		{
 			this.CancelAfter = Int32.TryParse(UtilityService.GetAppSetting($"{this.ServiceName}:CancelAfter"), out var cancelAfter) && cancelAfter > 0 ? cancelAfter : 0;
 			if (this.IsDebugLogEnabled)
-				this.WriteLogs(UtilityService.NewUUID, $"Default working privileges\r\n{this.Privileges?.ToJson()}");
+				this.WriteServiceLog(UtilityService.NewUUID, $"Default working privileges\r\n{this.Privileges?.ToJson()}");
 			if (initializeRepository)
 				this.InitializeRepository();
 			return this.StartAsync(args, onIncomingConnectionEstablished, null, null, onOutgoingConnectionEstablished, null, null, onBackupConnectionEstablished, null, null, next, null, cache);
@@ -2910,7 +2781,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while unregistering up the service => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while unregistering up the service => {ex.Message}", ex);
 				}
 
 				// stop all timers
@@ -2920,7 +2791,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while stopping all timers => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while stopping all timers => {ex.Message}", ex);
 				}
 
 				// cancel all processes
@@ -2938,11 +2809,11 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while disconnecting the service => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disconnecting the service => {ex.Message}", ex);
 				}
 				finally
 				{
-					this.WriteLogs(correlationID, "The service was stopped");
+					this.WriteServiceLog(correlationID, "The service was stopped");
 				}
 			}
 
@@ -2953,7 +2824,7 @@ namespace net.vieapps.Services
 			}
 			catch (Exception ex)
 			{
-				this.WriteLogs(correlationID, $"Error occurred while invoking the next action when stop the service => {ex.Message}", ex);
+				this.WriteServiceLog(correlationID, $"Error occurred while invoking the next action when stop the service => {ex.Message}", ex);
 			}
 		}
 
@@ -2991,7 +2862,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while disposing the service => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while disposing the service => {ex.Message}", ex);
 				}
 				finally
 				{
@@ -3003,7 +2874,7 @@ namespace net.vieapps.Services
 				}
 				catch (Exception ex)
 				{
-					this.WriteLogs(correlationID, $"Error occurred while invoking the next action when dispose the service => {ex.Message}", ex);
+					this.WriteServiceLog(correlationID, $"Error occurred while invoking the next action when dispose the service => {ex.Message}", ex);
 				}
 				Extensions.ShutdownLogsAsync().Execute(true);
 			}));

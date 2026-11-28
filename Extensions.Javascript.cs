@@ -49,9 +49,9 @@ namespace net.vieapps.Services
 
 		static Func<string, string> Func_DecodeBase64 => value => EncodingService.FromBase64(value);
 
-		static Func<string, string> Func_EncodeBase64Url => value => EncodingService.Url64Encode(value);
+		static Func<string, string> Func_EncodeBase64Url => EncodingService.Url64Encode;
 
-		static Func<string, string> Func_DecodeBase64Url => value => EncodingService.Url64Decode(value);
+		static Func<string, string> Func_DecodeBase64Url => EncodingService.Url64Decode;
 
 		static Func<string, string, string> Func_Hash => (value, algorithm) => CryptoService.GetHash(value, algorithm).ToHex();
 
@@ -63,10 +63,7 @@ namespace net.vieapps.Services
 
 		static Func<string, string> Func_GetLocation => ipAddress => Extensions.GetLocationAsync(null, ipAddress, UtilityService.NewUUID, ServiceBase.ServiceComponent.CancellationToken).GetAwaiter().GetResult();
 
-		static Action<string, string> Func_WriteLogs => (correlationID, logs) =>
-		{
-			ServiceBase.ServiceComponent.WriteLogsAsync(correlationID, null, null, ServiceBase.ServiceComponent.Logger, new List<string> { logs }, null, ServiceBase.ServiceComponent.ServiceName, "WebHooks").Execute();
-		};
+		static Action<string, string> Func_WriteLogs => (correlationID, logs) => ServiceBase.ServiceComponent.WriteServiceLog(correlationID, logs, null, ServiceBase.ServiceComponent.ServiceName, "WebHooks");
 
 		static JObject GetError(this Exception exception, Action<JObject> onCompleted = null)
 		{
@@ -256,7 +253,7 @@ namespace net.vieapps.Services
 			};
 		
 	/// <summary>
-	/// Gets the common Javascript helper functions
+	/// Gets the common Javascript helpers
 	/// </summary>
 	public static string JsFunctions { get; } = @"
 		var __now = function() {
@@ -384,22 +381,22 @@ namespace net.vieapps.Services
 			}
 			return response;
 		};
-		var __getHttp = function(url, headers, throwErrorIfGot = false, waitingSeconds = 0) {
+		var __httpGet = function(url, headers, throwErrorIfGot = false, waitingSeconds = 0) {
 			return __sendHttp(url, 'GET', '', headers, throwErrorIfGot, waitingSeconds);
 		};
-		var __postHttp = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
+		var __httpPost = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
 			return __sendHttp(url, 'POST', body, headers, throwErrorIfGot, waitingSeconds);
 		};
-		var __putHttp = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
+		var __httpPut = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
 			return __sendHttp(url, 'PUT', body, headers, throwErrorIfGot, waitingSeconds);
 		};
-		var __patchHttp = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
+		var __httpPatch = function(url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) {
 			return __sendHttp(url, 'PATCH', body, headers, throwErrorIfGot, waitingSeconds);
 		};
-		var __deleteHttp = function(url, headers, throwErrorIfGot = false, waitingSeconds = 0) {
+		var __httpDelete = function(url, headers, throwErrorIfGot = false, waitingSeconds = 0) {
 			return __sendHttp(url, 'DELETE', '', headers, throwErrorIfGot, waitingSeconds);
 		};
-		var __fetch = function(request, onSuccess, onError) {
+		var __httpFetch = function(request, onSuccess, onError, waitingSeconds = 0) {
 			var url = (request || {}).url || '';
 			var method = (request || {}).method || 'GET';
 			var body = (request || {}).body || {};
@@ -415,13 +412,19 @@ namespace net.vieapps.Services
 			}
 		};
 		var __http = {
-			get: (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__getHttp(url, headers, throwErrorIfGot, waitingSeconds)),
-			post: (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__postHttp(url, body, headers, throwErrorIfGot, waitingSeconds)),
-			put: (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__putHttp(url, body, headers, throwErrorIfGot, waitingSeconds)),
-			patch: (url, body, headersthrowErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__patchHttp(url, body, headers, throwErrorIfGot, waitingSeconds)),
-			delete: (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__deleteHttp(url, headers, throwErrorIfGot, waitingSeconds)),
-			fetch: (request, onSuccess, onError) => __fetch(request, onSuccess, onError)
+			get: (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__httpGet(url, headers, throwErrorIfGot, waitingSeconds)),
+			post: (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__httpPost(url, body, headers, throwErrorIfGot, waitingSeconds)),
+			put: (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__httpPut(url, body, headers, throwErrorIfGot, waitingSeconds)),
+			patch: (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__httpPatch(url, body, headers, throwErrorIfGot, waitingSeconds)),
+			delete: (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => JSON.parse(__httpDelete(url, headers, throwErrorIfGot, waitingSeconds)),
+			fetch: (request, onSuccess, onError, waitingSeconds = 0) => __httpFetch(request, onSuccess, onError, waitingSeconds)
 		};
+		var __getHttp = (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => __httpGet(url, headers, throwErrorIfGot, waitingSeconds);
+		var __postHttp = (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => __httpPost(url, body, headers, throwErrorIfGot, waitingSeconds);
+		var __putHttp = (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => __httpPut(url, body, headers, throwErrorIfGot, waitingSeconds);
+		var __patchHttp = (url, body, headers, throwErrorIfGot = false, waitingSeconds = 0) => __httpPatch(url, body, headers, throwErrorIfGot, waitingSeconds);
+		var __deleteHttp = (url, headers, throwErrorIfGot = false, waitingSeconds = 0) => __httpDelete(url, headers, throwErrorIfGot, waitingSeconds);
+		var __fetch = (request, onSuccess, onError, waitingSeconds = 0) => __httpFetch(request, onSuccess, onError, waitingSeconds);
 		".Replace("\t", "");
 
 		/// <summary>
@@ -444,7 +447,7 @@ namespace net.vieapps.Services
 		/// <param name="object">The object that presents information of current processing object (the variable named as '__object' and bound to 'this' instance)</param>
 		/// <param name="requestInfo">The object that presents the requesting information (the variable named as '__request')</param>
 		/// <param name="params">The object that presents the additional parameters (the variable named as '__params')</param>
-		/// <param name="jsFunctions">The additional Javascript helper functions</param>
+		/// <param name="jsFunctions">The additional Javascript helpers</param>
 		/// <returns></returns>
 		public static string GetJsExpression(this string expression, JToken @object, JToken requestInfo, JToken @params, string jsFunctions)
 		{
@@ -549,17 +552,17 @@ namespace net.vieapps.Services
 			=> expression?.GetJsExpression(@object, requestInfo, @params, null);
 
 		/// <summary>
-		/// Evaluates an Javascript expression
+		/// Evaluates a JavaScript expression
 		/// </summary>
-		/// <param name="expression">The string that presents an Javascript expression for evaluating, the expression must end by statement 'return ..;' to return a value</param>
-		/// <param name="object">The object that presents information of current processing object (the variable named as '__object' and bound to 'this' instance)</param>
-		/// <param name="requestInfo">The object that presents the requesting information (the variable named as '__request')</param>
-		/// <param name="params">The object that presents the additional parameters (the variable named as '__params')</param>
-		/// <param name="jsFunctions">The additional Javascript helper functions</param>
-		/// <param name="embedObjects">The collection that presents objects are embed as global variables, can be simple classes (generic is not supported), strucs or delegates</param>
-		/// <param name="embedTypes">The collection that presents objects are embed as global types</param>
-		/// <param name="timeout">The time-out miliseconds to interup the script executions</param>
-		/// <returns>The object that presents the returning value - supported types: Undefined, Boolean, Int, Double, String</returns>
+		/// <param name="expression">The JavaScript expression to evaluate, ending with a 'return' statement to return a value</param>
+		/// <param name="object">The current processing object, exposed as '__object' and bound to 'this'</param>
+		/// <param name="requestInfo">The requesting information, exposed as '__request'</param>
+		/// <param name="params">The additional parameters, exposed as '__params'</param>
+		/// <param name="jsFunctions">The additional JavaScript helper functions</param>
+		/// <param name="embedObjects">The collection of host objects to expose as global variables</param>
+		/// <param name="embedTypes">The collection of host types to expose as global types</param>
+		/// <param name="timeout">The execution timeout in milliseconds</param>
+		/// <returns>The evaluated value - supported types: Undefined, Boolean, Int, Double, String</returns>
 		public static object JsEvaluate(this string expression, JToken @object, JToken requestInfo, JToken @params, string jsFunctions, IDictionary<string, object> embedObjects, IDictionary<string, Type> embedTypes = null, int timeout = 0)
 		{
 			if (!string.IsNullOrWhiteSpace(expression))
@@ -573,25 +576,21 @@ namespace net.vieapps.Services
 						timeout = timeout > 0 ? timeout : UtilityService.GetAppSetting("JsEngine:ExecutionTimeout", "0").As<int>();
 						Extensions.GetEmbedObjects(embedObjects).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostObject(kvp.Key, kvp.Value));
 						Extensions.GetEmbedTypes(embedTypes).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostType(kvp.Key, kvp.Value));
-						var task = Task.Run(() => jsEngine.Evaluate(jsExpression));
-						if (timeout > 0 && !task.Wait(timeout))
-						{
-							isTimeOut = true;
-							jsEngine.Interrupt();
-							try
+						var jsValue = timeout > 0
+							? UtilityService.ExecuteTask(() => jsEngine.Evaluate(jsExpression), timeout, () =>
 							{
-								task.Wait(1000);
-							}
-							catch { }
-							throw new TimeoutException("JS execution timeout");
-						}
-						var jsValue = task.GetAwaiter().GetResult();
+								isTimeOut = true;
+								jsEngine.Interrupt();
+							}, 1000).GetAwaiter().GetResult()
+							: jsEngine.Evaluate(jsExpression);
 						return jsValue is Undefined ? null : jsValue;
 					}
 					catch (Exception ex)
 					{
 						if (ex is JsRuntimeException)
 							throw new ServiceOperationException($"Error occurred while running JS code => {ex.Message}\n\nSource:\n{jsExpression}", ex);
+						if (ex is TimeoutException && isTimeOut)
+							throw new TimeoutException("JS execution timeout", ex);
 						throw;
 					}
 					finally
