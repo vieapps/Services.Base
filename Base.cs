@@ -1697,18 +1697,20 @@ namespace net.vieapps.Services
 
 		public virtual Task<JToken> GetMcpSettingsAsync(RequestInfo requestInfo, CancellationToken cancellationToken = default)
 		{
-			var mcpSettings = new Settings();
+			var settings = new Settings();
 			RepositoryMediator.GetEntityDefinitions().ForEach(kvp =>
 			{
-				var name = kvp.Value.GetObjectName(false);
-				var resources = kvp.Key.GenerateResourceJsonSchema();
-				var tools = resources == null ? null : kvp.Key.GenerateToolsJsonSchema();
-				if (resources != null)
-					mcpSettings.Resources[name] = resources;
-				if (tools != null)
-					mcpSettings.Tools[name] = tools;
+				var name = kvp.Value.GetObjectName(false).ToLower();
+				var resource = kvp.Key.GenerateResourceJsonSchema();
+				if (resource != null)
+				{
+					settings.Resources[name] = resource;
+					var tools = kvp.Key.GenerateToolsJsonSchema();
+					if (tools != null)
+						settings.Tools[name] = tools;
+				}
 			}, true, null, cancellationToken);
-			return Task.FromResult(mcpSettings.Normalize()?.ToJson());
+			return Task.FromResult(settings.Normalize()?.ToJson());
 		}
 		#endregion
 
