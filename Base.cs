@@ -506,64 +506,6 @@ namespace net.vieapps.Services
 			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
 		#endregion
 
-		#region Loggings (wrappers)
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual bool WriteLogs(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual bool WriteLogs(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, null, logger, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		protected virtual bool WriteLogs(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual bool WriteLogs(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual bool WriteLogs(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, null, log, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, string developerID, string appID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLogAsync(correlationID, developerID, appID, logger, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, ILogger logger, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, null, logger, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		protected virtual Task<bool> WriteLogsAsync(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, List<string> logs, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, logs, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(string correlationID, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(correlationID, null, log, exception, serviceName, objectName, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual bool WriteLogs(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> requestInfo.WriteServiceLogs(this.Logger, logs, exception, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual void WriteLogs(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(RequestInfo requestInfo, List<string> logs, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> Task.FromResult(requestInfo.WriteServiceLogs(this.Logger, logs, exception, mode));
-
-		[Obsolete("Please change to use 'WriteServiceLog' method")]
-		internal protected virtual Task<bool> WriteLogsAsync(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteLogsAsync(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
-		#endregion
-
 		#region Services & Sessions
 		protected virtual Action<string, Exception> GetTracker(RequestInfo requestInfo)
 		{
@@ -1913,7 +1855,7 @@ namespace net.vieapps.Services
 		/// <param name="stopwatch">The stop watch</param>
 		/// <param name="message">The message</param>
 		/// <returns></returns>
-		public WampException GetRuntimeException(RequestInfo requestInfo, Exception exception, Stopwatch stopwatch = null, string message = null)
+		public virtual WampException GetRuntimeException(RequestInfo requestInfo, Exception exception, Stopwatch stopwatch = null, string message = null)
 			=> requestInfo.GetRuntimeException(exception, message, (msg, ex) =>
 			{
 				stopwatch?.Stop();

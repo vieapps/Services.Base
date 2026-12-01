@@ -1091,44 +1091,6 @@ namespace net.vieapps.Services
 						: getHighValue ? DateTime.Parse($"{time:yyyy/MM/dd HH}:59:59") : DateTime.Parse($"{time:yyyy/MM/dd HH}:46:00");
 		#endregion
 
-		#region Name of service/object
-		/// <summary>
-		/// Gets service name of an entity definition
-		/// </summary>
-		/// <param name="definition"></param>
-		/// <returns></returns>
-		public static string GetServiceName(this EntityDefinition definition)
-			=> definition?.RepositoryDefinition?.ServiceName;
-
-		/// <summary>
-		/// Gets service name of a service object
-		/// </summary>
-		/// <param name="object"></param>
-		/// <returns></returns>
-		public static string GetServiceName(this RepositoryBase @object)
-			=> @object?.GetType().GetEntityDefinition()?.GetServiceName();
-
-		/// <summary>
-		/// Gets name of a service object of an entity definition
-		/// </summary>
-		/// <param name="definition"></param>
-		/// <param name="includePrefixAndSuffix"></param>
-		/// <returns></returns>
-		public static string GetObjectName(this EntityDefinition definition, bool includePrefixAndSuffix = true)
-			=> includePrefixAndSuffix
-				? $"{(string.IsNullOrWhiteSpace(definition?.ObjectNamePrefix) ? "" : definition?.ObjectNamePrefix)}{definition?.ObjectName}{(string.IsNullOrWhiteSpace(definition?.ObjectNameSuffix) ? "" : definition?.ObjectNameSuffix)}"
-				: definition?.ObjectName;
-
-		/// <summary>
-		/// Gets name of a service object
-		/// </summary>
-		/// <param name="object"></param>
-		/// <param name="includePrefixAndSuffix"></param>
-		/// <returns></returns>
-		public static string GetObjectName(this RepositoryBase @object, bool includePrefixAndSuffix = true)
-			=> @object?.GetType().GetEntityDefinition()?.GetObjectName(includePrefixAndSuffix);
-		#endregion
-
 		#region Version contents
 		/// <summary>
 		/// Finds version contents of an object

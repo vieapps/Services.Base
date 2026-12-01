@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Newtonsoft.Json.Schema;
 using net.vieapps.Components.Utility;
 using ServiceExtensions = net.vieapps.Services.Extensions;
 #endregion
@@ -20,6 +19,7 @@ namespace net.vieapps.Services.AI
 	/// </summary>
 	public static class Extensions
 	{
+
 		#region Request preparation
 		// Initialization is shared and independent of any caller's cancellation token.
 		// Run synchronous configuration loading and provider initialization off the caller's thread.
@@ -568,28 +568,41 @@ namespace net.vieapps.Services.AI
 		/// <exception cref="ProviderException">The schema cannot be prepared</exception>
 		/// <exception cref="StructuredOutputException">The returned validator receives missing or schema-invalid output</exception>
 		internal static Action<JToken> CreateSchemaValidator(this JObject schema)
+			=> "Newtonsoft".IsEquals(UtilityService.GetAppSetting("JSON:Schema"))
+				? schema.CreateNewtonsoftJsonSchemaValidator()
+				: schema.CreateNJsonSchemaValidator();
+
+		/// <summary>
+		/// Prepares a component-independent canonical output validator before provider attempts
+		/// </summary>
+		/// <param name="schema">The canonical schema to compile; null produces a no-op validator</param>
+		/// <returns>A validator reusable across attempts of the same logical execution</returns>
+		/// <remarks>Schema constraints and version are preserved. Internal references resolve; external schema documents are not fetched. Component-specific types remain within this validation region.</remarks>
+		/// <exception cref="ProviderException">The schema cannot be prepared</exception>
+		/// <exception cref="StructuredOutputException">The returned validator receives missing or schema-invalid output</exception>
+		static Action<JToken> CreateNewtonsoftJsonSchemaValidator(this JObject schema)
 		{
 			if (schema == null)
 				return output => { };
 
-			JSchema compiledSchema;
+			Newtonsoft.Json.Schema.JSchema compiledSchema;
 			try
 			{
 				// Isolate component parsing from the caller's canonical schema. Do not rewrite its constraints/version.
-				using (var reader = schema.Clone(onError: exception => throw exception).CreateReader())
-					compiledSchema = JSchema.Load(reader, new JSchemaReaderSettings
+				using (var reader = schema.Clone(true).CreateReader())
+					compiledSchema = Newtonsoft.Json.Schema.JSchema.Load(reader, new Newtonsoft.Json.Schema.JSchemaReaderSettings
 					{
 						ValidateVersion = true,
 						ResolveSchemaReferences = true,
 						// An empty preloaded resolver has no URL/file fallback. Internal references still resolve.
-						Resolver = new JSchemaPreloadedResolver()
+						Resolver = new Newtonsoft.Json.Schema.JSchemaPreloadedResolver()
 					});
 			}
-			catch (JSchemaReaderException)
+			catch (Newtonsoft.Json.Schema.JSchemaReaderException)
 			{
 				throw new ProviderException("The canonical JSON schema is invalid or contains unresolved references") { Code = "invalid-schema" };
 			}
-			catch (JSchemaException)
+			catch (Newtonsoft.Json.Schema.JSchemaException)
 			{
 				throw new ProviderException("The JSON schema validation component could not prepare the schema") { Code = "schema-validation-error" };
 			}
@@ -604,7 +617,7 @@ namespace net.vieapps.Services.AI
 					throw new StructuredOutputException("AI output is missing while a structured output schema is required");
 				try
 				{
-					if (SchemaExtensions.IsValid(output, compiledSchema, out IList<ValidationError> errors))
+					if (Newtonsoft.Json.Schema.SchemaExtensions.IsValid(output, compiledSchema, out IList<Newtonsoft.Json.Schema.ValidationError> errors))
 						return;
 
 					var exception = new StructuredOutputException();
@@ -617,7 +630,7 @@ namespace net.vieapps.Services.AI
 					exception.Data["ValidationErrorCount"] = errors.Count;
 					throw exception;
 				}
-				catch (JSchemaException)
+				catch (Newtonsoft.Json.Schema.JSchemaException)
 				{
 					throw new ProviderException("The JSON schema validation component failed") { Code = "schema-validation-error" };
 				}
@@ -625,6 +638,89 @@ namespace net.vieapps.Services.AI
 				{
 					throw new StructuredOutputException("AI output could not be read for schema validation");
 				}
+			};
+		}
+
+		/// <summary>
+		/// Prepares a component-independent canonical output validator before provider attempts
+		/// </summary>
+		/// <param name="schema">The canonical schema to compile; null produces a no-op validator</param>
+		/// <returns>A validator reusable across attempts of the same logical execution</returns>
+		/// <remarks>
+		/// Schema constraints are preserved. Internal references are allowed; external schema documents are not resolved.
+		/// </remarks>
+		/// <exception cref="ProviderException">The schema cannot be prepared</exception>
+		/// <exception cref="StructuredOutputException">The returned validator receives missing or schema-invalid output</exception>
+		static Action<JToken> CreateNJsonSchemaValidator(this JObject schema)
+		{
+			if (schema == null)
+				return output => { };
+
+			NJsonSchema.JsonSchema compiledSchema;
+			try
+			{
+				// Only local references are allowed. Do not resolve external URLs or files.
+				if (schema.DescendantsAndSelf().OfType<JProperty>().Any(property => "$ref".IsEquals(property.Name, StringComparison.Ordinal) && (property.Value.Type != JTokenType.String || !property.Value.Value<string>().StartsWith("#", StringComparison.Ordinal))))
+					throw new ProviderException("External JSON schema references are not allowed")
+					{
+						Code = "invalid-schema"
+					};
+
+				// NJsonSchema parses schema from JSON text.
+				compiledSchema = NJsonSchema.JsonSchema.FromJsonAsync(schema.AsString()).ConfigureAwait(false).GetAwaiter().GetResult();
+			}
+			catch (ProviderException)
+			{
+				throw;
+			}
+			catch (JsonException)
+			{
+				throw new ProviderException("The canonical JSON schema could not be read")
+				{
+					Code = "invalid-schema"
+				};
+			}
+			catch (Exception)
+			{
+				throw new ProviderException("The JSON schema validation component could not prepare the schema")
+				{
+					Code = "schema-validation-error"
+				};
+			}
+
+			return output =>
+			{
+				if (output == null)
+					throw new StructuredOutputException("AI output is missing while a structured output schema is required");
+
+				ICollection<NJsonSchema.Validation.ValidationError> errors;
+				try
+				{
+					errors = compiledSchema.Validate(output.AsString());
+				}
+				catch (JsonException)
+				{
+					throw new StructuredOutputException("AI output could not be read for schema validation");
+				}
+				catch (Exception)
+				{
+					throw new ProviderException("The JSON schema validation component failed")
+					{
+						Code = "schema-validation-error"
+					};
+				}
+
+				if (errors.Count == 0)
+					return;
+
+				var exception = new StructuredOutputException();
+				exception.Data["ValidationErrors"] = errors.Take(32).ToJArray(error => new JObject
+				{
+					["Path"] = error.Path,
+					["Type"] = error.Kind.ToString()
+				});
+				exception.Data["ValidationErrorCount"] = errors.Count;
+				throw exception;
 			};
 		}
 		#endregion
@@ -804,5 +900,6 @@ namespace net.vieapps.Services.AI
 			}
 		}
 		#endregion
+
 	}
 }
