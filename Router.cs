@@ -662,6 +662,58 @@ namespace net.vieapps.Services
 
 		internal static ConcurrentDictionary<string, ISyncableService> SyncableServices { get; } = new ConcurrentDictionary<string, ISyncableService>(StringComparer.OrdinalIgnoreCase);
 
+		internal static async Task<JToken> CallAsync(this RequestInfo requestInfo, Func<Task<JToken>> callServiceAsync, string mode, Action<RequestInfo> onStart, Action<RequestInfo, JToken> onSuccess, Action<RequestInfo, Exception> onError, Action<string, Exception> tracker, Formatting jsonFormat, CancellationToken cancellationToken)
+		{
+			var stopwatch = Stopwatch.StartNew();
+			try
+			{
+				onStart?.Invoke(requestInfo);
+				tracker?.Invoke($"Start call service{mode} {requestInfo.Verb} {requestInfo.GetURI()} - {requestInfo.Session.AppName} ({requestInfo.Session.AppPlatform}) @ {requestInfo.Session.IP}", null);
+
+				JToken json;
+				try
+				{
+					json = await callServiceAsync().ConfigureAwait(false);
+				}
+
+				// the session was not established => re-open the channels and re-call once
+				catch (WampSessionNotEstablishedException)
+				{
+					await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
+					await Task.WhenAll
+					(
+						Router.IncomingChannelSessionID > 0 ? Task.CompletedTask : Router.IncomingChannel.OpenAsync(cancellationToken),
+						Router.OutgoingChannelSessionID > 0 ? Task.CompletedTask : Router.OutgoingChannel.OpenAsync(cancellationToken)
+					).ConfigureAwait(false);
+					await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
+					tracker?.Invoke($"Re-call service{mode} (the session was not established)", null);
+					json = await callServiceAsync().ConfigureAwait(false);
+				}
+
+				// the callee was unregistered/disconnected while processing (stop, recycle, ...) => re-call once, the router chooses other callee
+				catch (WampException ex) when (WampErrors.CalleeUnregistered.Equals(ex.ErrorUri) || (WampErrors.Canceled.Equals(ex.ErrorUri) && !cancellationToken.IsCancellationRequested))
+				{
+					await Task.Delay(UtilityService.GetRandomNumber(123, 456), cancellationToken).ConfigureAwait(false);
+					tracker?.Invoke($"Re-call service{mode} (the callee was unregistered - {ex.ErrorUri})", null);
+					json = await callServiceAsync().ConfigureAwait(false);
+				}
+
+				onSuccess?.Invoke(requestInfo, json);
+				tracker?.Invoke($"Call service{mode} successful" + "\r\n" + $"Request: {requestInfo.ToString(jsonFormat)}" + "\r\n" + $"Response: {json?.ToString(jsonFormat)}", null);
+				return json;
+			}
+			catch (Exception ex)
+			{
+				onError?.Invoke(requestInfo, ex);
+				throw;
+			}
+			finally
+			{
+				stopwatch.Stop();
+				tracker?.Invoke($"Call service{mode} finished in {stopwatch.GetElapsedTimes()}", null);
+			}
+		}
+
 		/// <summary>
 		/// Gets a service instance by name
 		/// </summary>
@@ -721,54 +773,8 @@ namespace net.vieapps.Services
 		/// <param name="tracker">The tracker to wirte debuging log of all steps</param>
 		/// <param name="jsonFormat">The format of outputing json</param>
 		/// <returns>A <see cref="JObject">JSON</see> object that presents the results of the business service</returns>
-		public static async Task<JToken> CallServiceAsync(this RequestInfo requestInfo, CancellationToken cancellationToken = default, Action<RequestInfo> onStart = null, Action<RequestInfo, JToken> onSuccess = null, Action<RequestInfo, Exception> onError = null, Action<string, Exception> tracker = null, Formatting jsonFormat = Formatting.None)
-		{
-			var stopwatch = Stopwatch.StartNew();
-			var objectName = requestInfo.ServiceName;
-			try
-			{
-				onStart?.Invoke(requestInfo);
-				tracker?.Invoke($"Start call service {requestInfo.Verb} {requestInfo.GetURI()} - {requestInfo.Session.AppName} ({requestInfo.Session.AppPlatform}) @ {requestInfo.Session.IP}", null);
-
-				var json = await Router.GetService(requestInfo.ServiceName).ProcessRequestAsync(requestInfo, cancellationToken).ConfigureAwait(false);
-				onSuccess?.Invoke(requestInfo, json);
-
-				tracker?.Invoke("Call service successful" + "\r\n" + $"Request: {requestInfo.ToString(jsonFormat)}" + "\r\n" + $"Response: {json?.ToString(jsonFormat)}", null);
-				return json;
-			}
-			catch (WampSessionNotEstablishedException)
-			{
-				await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
-				await Task.WhenAll
-				(
-					Router.IncomingChannelSessionID > 0 ? Task.CompletedTask : Router.IncomingChannel.OpenAsync(cancellationToken),
-					Router.OutgoingChannelSessionID > 0 ? Task.CompletedTask : Router.OutgoingChannel.OpenAsync(cancellationToken)
-				).ConfigureAwait(false);
-				await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
-				try
-				{
-					var json = await Router.GetService(requestInfo.ServiceName).ProcessRequestAsync(requestInfo, cancellationToken).ConfigureAwait(false);
-					onSuccess?.Invoke(requestInfo, json);
-
-					tracker?.Invoke("Re-call service successful" + "\r\n" + $"Request: {requestInfo.ToString(jsonFormat)}" + "\r\n" + $"Response: {json?.ToString(jsonFormat)}", null);
-					return json;
-				}
-				catch (Exception)
-				{
-					throw;
-				}
-			}
-			catch (Exception ex)
-			{
-				onError?.Invoke(requestInfo, ex);
-				throw;
-			}
-			finally
-			{
-				stopwatch.Stop();
-				tracker?.Invoke($"Call service finished in {stopwatch.GetElapsedTimes()}", null);
-			}
-		}
+		public static Task<JToken> CallServiceAsync(this RequestInfo requestInfo, CancellationToken cancellationToken = default, Action<RequestInfo> onStart = null, Action<RequestInfo, JToken> onSuccess = null, Action<RequestInfo, Exception> onError = null, Action<string, Exception> tracker = null, Formatting jsonFormat = Formatting.None)
+			=> requestInfo.CallAsync(() => Router.GetService(requestInfo.ServiceName).ProcessRequestAsync(requestInfo, cancellationToken), "", onStart, onSuccess, onError, tracker, jsonFormat, cancellationToken);
 
 		/// <summary>
 		/// Gets a syncable service instance by name
@@ -801,54 +807,8 @@ namespace net.vieapps.Services
 		/// <param name="tracker">The tracker to wirte debuging log of all steps</param>
 		/// <param name="jsonFormat">The format of outputing json</param>
 		/// <returns>A <see cref="JObject">JSON</see> object that presents the results of the call</returns>
-		public static async Task<JToken> SyncAsync(this RequestInfo requestInfo, CancellationToken cancellationToken = default, Action<RequestInfo> onStart = null, Action<RequestInfo, JToken> onSuccess = null, Action<RequestInfo, Exception> onError = null, Action<string, Exception> tracker = null, Formatting jsonFormat = Formatting.None)
-		{
-			var stopwatch = Stopwatch.StartNew();
-			var objectName = requestInfo.ServiceName;
-			try
-			{
-				onStart?.Invoke(requestInfo);
-				tracker?.Invoke($"Start call service [for synchronizing] {requestInfo.Verb} {requestInfo.GetURI()} - {requestInfo.Session.AppName} ({requestInfo.Session.AppPlatform}) @ {requestInfo.Session.IP}", null);
-
-				var json = await Router.GetSyncableService(requestInfo.ServiceName).SyncAsync(requestInfo, cancellationToken).ConfigureAwait(false);
-				onSuccess?.Invoke(requestInfo, json);
-
-				tracker?.Invoke("Call service [for synchronizing] successful" + "\r\n" + $"Request: {requestInfo.ToString(jsonFormat)}" + "\r\n" + $"Response: {json?.ToString(jsonFormat)}", null);
-				return json;
-			}
-			catch (WampSessionNotEstablishedException)
-			{
-				await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
-				await Task.WhenAll
-				(
-					Router.IncomingChannelSessionID > 0 ? Task.CompletedTask : Router.IncomingChannel.OpenAsync(cancellationToken),
-					Router.OutgoingChannelSessionID > 0 ? Task.CompletedTask : Router.OutgoingChannel.OpenAsync(cancellationToken)
-				).ConfigureAwait(false);
-				await Task.Delay(UtilityService.GetRandomNumber(567, 789), cancellationToken).ConfigureAwait(false);
-				try
-				{
-					var json = await Router.GetSyncableService(requestInfo.ServiceName).SyncAsync(requestInfo, cancellationToken).ConfigureAwait(false);
-					onSuccess?.Invoke(requestInfo, json);
-
-					tracker?.Invoke("Re-call service [for synchronizing] successful" + "\r\n" + $"Request: {requestInfo.ToString(jsonFormat)}" + "\r\n" + $"Response: {json?.ToString(jsonFormat)}", null);
-					return json;
-				}
-				catch (Exception)
-				{
-					throw;
-				}
-			}
-			catch (Exception ex)
-			{
-				onError?.Invoke(requestInfo, ex);
-				throw;
-			}
-			finally
-			{
-				stopwatch.Stop();
-				tracker?.Invoke($"Call service [for synchronizing] finished in {stopwatch.GetElapsedTimes()}", null);
-			}
-		}
+		public static Task<JToken> SyncAsync(this RequestInfo requestInfo, CancellationToken cancellationToken = default, Action<RequestInfo> onStart = null, Action<RequestInfo, JToken> onSuccess = null, Action<RequestInfo, Exception> onError = null, Action<string, Exception> tracker = null, Formatting jsonFormat = Formatting.None)
+			=> requestInfo.CallAsync(() => Router.GetSyncableService(requestInfo.ServiceName).SyncAsync(requestInfo, cancellationToken), " [for synchronizing]", onStart, onSuccess, onError, tracker, jsonFormat, cancellationToken);
 		#endregion
 
 	}

@@ -9,9 +9,9 @@
 		<RootNamespace>net.vieapps.Services</RootNamespace>
 		<AssemblyName>VIEApps.Services.Base</AssemblyName>
 		<AssemblyTitle>VIEApps NGX Service Base</AssemblyTitle>
-		<AssemblyVersion>10.11.2612.1</AssemblyVersion>
-		<FileVersion>10.11.2612.1</FileVersion>
-		<Version>10.11.2612.1</Version>
+		<AssemblyVersion>10.11.2612.3</AssemblyVersion>
+		<FileVersion>10.11.2612.3</FileVersion>
+		<Version>10.11.2612.3</Version>
 		<InformationalVersion>10.11.$([System.DateTime]::Now.Year).$([System.DateTime]::Now.Month).$([System.DateTime]::Now.Day)@$(TargetFramework)#blue.ocean</InformationalVersion>
 		<Title>VIEApps NGX Service Base</Title>
 		<Description>The base of all microservices in the VIEApps NGX</Description>
@@ -53,10 +53,10 @@
 		<PackageReference Include="Newtonsoft.Json.Schema" Version="4.0.2" />
 		<PackageReference Include="NJsonSchema" Version="11.6.2" />
 		<PackageReference Include="System.Reactive" Version="7.0.0" />
-		<PackageReference Include="VIEApps.Components.Repository" Version="10.11.2612.1" />
-		<PackageReference Include="VIEApps.Components.Utility.AssemblyLoader" Version="10.11.2612.1" />
-		<PackageReference Include="VIEApps.Components.WebSockets" Version="10.11.2612.1" />
-		<PackageReference Include="VIEApps.Services.Abstractions" Version="10.11.2612.1" />
+		<PackageReference Include="VIEApps.Components.Repository" Version="10.11.2612.2" />
+		<PackageReference Include="VIEApps.Components.Utility.AssemblyLoader" Version="10.11.2612.2" />
+		<PackageReference Include="VIEApps.Components.WebSockets" Version="10.11.2612.2" />
+		<PackageReference Include="VIEApps.Services.Abstractions" Version="10.11.2612.2" />
 	</ItemGroup>
 
 </Project>
