@@ -656,11 +656,11 @@ namespace net.vieapps.Services
 		#endregion
 
 		#region Get & Call a service
-		internal static ConcurrentDictionary<string, IService> Services { get; } = new ConcurrentDictionary<string, IService>(StringComparer.OrdinalIgnoreCase);
+		internal static ConcurrentDictionary<string, IService> Services { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
-		internal static ConcurrentDictionary<string, IUniqueService> UniqueServices { get; } = new ConcurrentDictionary<string, IUniqueService>(StringComparer.OrdinalIgnoreCase);
+		internal static ConcurrentDictionary<string, IUniqueService> UniqueServices { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
-		internal static ConcurrentDictionary<string, ISyncableService> SyncableServices { get; } = new ConcurrentDictionary<string, ISyncableService>(StringComparer.OrdinalIgnoreCase);
+		internal static ConcurrentDictionary<string, ISyncableService> SyncableServices { get; } = [with(StringComparer.OrdinalIgnoreCase)];
 
 		internal static async Task<JToken> CallAsync(this RequestInfo requestInfo, Func<Task<JToken>> callServiceAsync, string mode, Action<RequestInfo> onStart, Action<RequestInfo, JToken> onSuccess, Action<RequestInfo, Exception> onError, Action<string, Exception> tracker, Formatting jsonFormat, CancellationToken cancellationToken)
 		{

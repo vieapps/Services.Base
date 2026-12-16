@@ -52,7 +52,7 @@ namespace net.vieapps.Services
 		public static bool WriteServiceLog(ILogger logger, string nodeID, string correlationID, string developerID, string appID, List<string> logs, Exception exception, string serviceName, string objectName, string additional, LogLevel mode)
 		{
 			correlationID = correlationID ?? UtilityService.NewUUID;
-			logs = logs ?? new List<string>();
+			logs = logs ?? [];
 			var stack = exception?.GetStack(false);
 
 			if (exception == null)
@@ -197,7 +197,7 @@ namespace net.vieapps.Services
 				StartTime = DateTime.Now,
 				Kind = kind,
 				Status = "unset",
-				Attributes = attributes ?? new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+				Attributes = attributes ?? [with(StringComparer.OrdinalIgnoreCase)]
 			};
 
 		/// <summary>
@@ -388,7 +388,7 @@ namespace net.vieapps.Services
 				Provider = provider,
 				Model = model,
 				Status = "unset",
-				Details = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+				Details = [with(StringComparer.OrdinalIgnoreCase)]
 			};
 
 		/// <summary>
@@ -491,8 +491,8 @@ namespace net.vieapps.Services
 				SystemID = systemID,
 				Operation = operation,
 				Status = "unset",
-				Changes = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase),
-				Details = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase)
+				Changes = [with(StringComparer.OrdinalIgnoreCase)],
+				Details = [with(StringComparer.OrdinalIgnoreCase)]
 			};
 
 		/// <summary>

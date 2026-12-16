@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net11.0;netstandard2.0</TargetFrameworks>
+		<TargetFrameworks>net11.0</TargetFrameworks>
 		<Features>$(Features);runtime-async=on</Features>
 		<WarningLevel>3</WarningLevel>
 		<NoWarn>1573,1591,IDE0054,IDE0057,IDE0063,IDE0074,IDE0090,CA1068,CA1512,NU1701</NoWarn>
@@ -53,10 +53,10 @@
 		<PackageReference Include="Newtonsoft.Json.Schema" Version="4.0.2" />
 		<PackageReference Include="NJsonSchema" Version="11.6.2" />
 		<PackageReference Include="System.Reactive" Version="7.0.0" />
-		<PackageReference Include="VIEApps.Components.Repository" Version="10.11.2612.2" />
-		<PackageReference Include="VIEApps.Components.Utility.AssemblyLoader" Version="10.11.2612.2" />
-		<PackageReference Include="VIEApps.Components.WebSockets" Version="10.11.2612.2" />
-		<PackageReference Include="VIEApps.Services.Abstractions" Version="10.11.2612.2" />
+		<PackageReference Include="VIEApps.Components.Repository" Version="10.11.2612.3" />
+		<PackageReference Include="VIEApps.Components.Utility.AssemblyLoader" Version="10.11.2612.3" />
+		<PackageReference Include="VIEApps.Components.WebSockets" Version="10.11.2612.3" />
+		<PackageReference Include="VIEApps.Services.Abstractions" Version="10.11.2612.3" />
 	</ItemGroup>
 
 </Project>

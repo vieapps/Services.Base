@@ -101,7 +101,7 @@ namespace net.vieapps.Services
 		/// <summary>
 		/// Gets the cancellation token source
 		/// </summary>
-		protected CancellationTokenSource CancellationTokenSource { get; private set; } = new CancellationTokenSource();
+		protected CancellationTokenSource CancellationTokenSource { get; private set; } = new();
 
 		/// <summary>
 		/// Gets the cancellation token source
@@ -111,7 +111,7 @@ namespace net.vieapps.Services
 		/// <summary>
 		/// Gets the collection of timers
 		/// </summary>
-		protected List<IDisposable> Timers { get; private set; } = new List<IDisposable>();
+		protected List<IDisposable> Timers { get; private set; } = [];
 
 		/// <summary>
 		/// Gets the JSON formatting mode
@@ -455,7 +455,7 @@ namespace net.vieapps.Services
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
 		protected virtual bool WriteServiceLog(string correlationID, ILogger logger, string log, Exception exception = null, string serviceName = null, string objectName = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, serviceName, objectName, mode);
+			=> this.WriteServiceLog(correlationID, logger, string.IsNullOrWhiteSpace(log) ? null : [log], exception, serviceName, objectName, mode);
 
 		/// <summary>
 		/// Writes the logs (to centralized logging system and local logs)
@@ -503,7 +503,7 @@ namespace net.vieapps.Services
 		/// <param name="mode">The logging mode</param>
 		/// <returns></returns>
 		internal protected virtual bool WriteServiceLog(RequestInfo requestInfo, string log, Exception exception = null, LogLevel mode = LogLevel.Information)
-			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : new List<string> { log }, exception, mode);
+			=> this.WriteServiceLog(requestInfo, string.IsNullOrWhiteSpace(log) ? null : [log], exception, mode);
 		#endregion
 
 		#region Services & Sessions
@@ -1932,9 +1932,9 @@ namespace net.vieapps.Services
 			this.SyncSessionID = sessionID ?? this.SyncSessionID ?? UtilityService.NewUUID;
 			return this.BuildRequestInfo(this.SyncSessionID, null, null, null, requestInfo =>
 			{
-				requestInfo.Extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+				requestInfo.Extra = new(StringComparer.OrdinalIgnoreCase)
 				{
-					{ "SyncKey", this.SyncKey }
+					["SyncKey"] = this.SyncKey
 				};
 				onCompleted?.Invoke(requestInfo);
 			});
@@ -1968,9 +1968,9 @@ namespace net.vieapps.Services
 			return this.CallServiceAsync(new RequestInfo(requestInfo.Session, "Users", "Session", "POST")
 			{
 				Body = body,
-				Extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+				Extra = new(StringComparer.OrdinalIgnoreCase)
 				{
-					{ "Signature", body.GetHMACSHA256(this.ValidationKey) }
+					["Signature"] = body.GetHMACSHA256(this.ValidationKey)
 				},
 				CorrelationID = requestInfo.CorrelationID
 			}, cancellationToken);
@@ -2008,9 +2008,7 @@ namespace net.vieapps.Services
 			// send the HTTP request to sync
 			try
 			{
-				using (var response = await UtilityService.SendHttpRequestAsync(url, "PATCH", new Dictionary<string, string>(requestInfo.Header) { ["Content-Type"] = "application/json; charset=utf-8", ["User-Agent"] = requestInfo.Session.AppAgent }, requestInfo.Body, 45, cancellationToken).ConfigureAwait(false))
-				{
-				}
+				using var response = await UtilityService.SendHttpRequestAsync(url, "PATCH", new Dictionary<string, string>(requestInfo.Header) { ["Content-Type"] = "application/json; charset=utf-8", ["User-Agent"] = requestInfo.Session.AppAgent }, requestInfo.Body, 45, cancellationToken).ConfigureAwait(false);
 			}
 			catch (Exception ex)
 			{
@@ -2024,7 +2022,7 @@ namespace net.vieapps.Services
 		/// <summary>
 		/// Gets the statistics
 		/// </summary>
-		public ServiceStatistics Statistics { get; internal set; } = new ServiceStatistics();
+		public ServiceStatistics Statistics { get; internal set; } = new();
 
 		/// <summary>
 		/// Gets the state to monitor this service
@@ -2191,7 +2189,7 @@ namespace net.vieapps.Services
 		/// </summary>
 		/// <returns></returns>
 		public CancellationTokenSource CreateNewCancellationTokenSource()
-			=> this.CancellationTokenSource = new CancellationTokenSource();
+			=> this.CancellationTokenSource = new();
 			
 		/// <summary>
 		/// Prepares the node identity

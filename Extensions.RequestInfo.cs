@@ -53,7 +53,7 @@ namespace net.vieapps.Services
 		/// </summary>
 		/// <returns></returns>
 		public static ExpandoObject GetRequestExpando(this RequestInfo requestInfo)
-			=> requestInfo?.GetRequestJson()?.ToExpandoObject() ?? new ExpandoObject();
+			=> requestInfo?.GetRequestJson()?.ToExpandoObject() ?? new();
 		#endregion
 
 		#region Get parameters
