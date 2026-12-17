@@ -37,7 +37,7 @@ namespace net.vieapps.Services
 				{
 					var wampDetails = wampException.GetDetails(requestInfo);
 					stack = wampDetails.InnerJSON != null
-						? (onlyStack ? wampDetails.InnerJSON.Get<string>("Stack") : wampDetails.InnerJSON.ToString(Formatting.Indented))?.Replace("\\r", "\r").Replace("\\n", "\n").Replace(@"\\", @"\")
+						? (onlyStack ? wampDetails.InnerJSON.Get<string>("Stack") : wampDetails.InnerJSON.AsString(Formatting.Indented))?.Replace("\\r", "\r").Replace("\\n", "\n").Replace(@"\\", @"\")
 						: wampDetails.Stack?.Replace("\\r", "\r")?.Replace("\\n", "\n")?.Replace(@"\\", @"\");
 				}
 			}
@@ -53,17 +53,21 @@ namespace net.vieapps.Services
 					}
 				}
 				else if (!onlyStack)
-				{
-					stack = exception.StackTrace;
-					var inner = onlyStack ? null : exception.InnerException;
-					var counter = 0;
-					while (inner != null)
-					{
-						counter++;
-						stack += "\r\n" + $"--- Inner ({counter}): ---------------------- " + "\r\n" + $"> Message: {inner.Message}\r\n" + $"> Type: {inner.GetType()}\r\n" + inner.StackTrace;
-						inner = inner.InnerException;
-					}
-				}
+					stack = exception.StackTrace + exception.GetInnerStacks();
+			}
+			return stack;
+		}
+
+		static string GetInnerStacks(this Exception exception)
+		{
+			var stack = "";
+			var inner = exception?.InnerException;
+			var counter = 0;
+			while (inner != null)
+			{
+				counter++;
+				stack += "\r\n" + $"--- Inner ({counter}): ---------------------- " + "\r\n" + $"> Message: {inner.Message}\r\n" + $"> Type: {inner.GetType()}\r\n" + inner.StackTrace;
+				inner = inner.InnerException;
 			}
 			return stack;
 		}
@@ -276,7 +280,7 @@ namespace net.vieapps.Services
 					["Message"] = message,
 					["Type"] = exception?.GetTypeName(true) ?? "ServiceOperationException",
 					["Stack"] = exception is AggregateException agg ? agg.GetStack() : exception?.StackTrace,
-					["InnerStack"] = exception?.GetStack(false, requestInfo),
+					["InnerStack"] = exception is AggregateException ? "" : exception?.GetInnerStacks().TrimStart('\r', '\n'),
 					["InnerJson"] = null,
 					["RequestInfo"] = requestInfo.ToJson()
 				};

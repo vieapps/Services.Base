@@ -67,49 +67,42 @@ namespace net.vieapps.Services
 
 		static JObject GetError(this Exception exception, Action<JObject> onCompleted = null)
 		{
+			var exceptions = exception is AggregateException aggregateException ? aggregateException.InnerExceptions.ToList() : [exception];
 			var error = new JObject
 			{
 				["status"] = "Error",
-				["errors"] = new JArray(new JObject
-				{
-					["code"] = 500,
-					["message"] = exception.Message,
-					["stack"] = new JArray(exception.StackTrace)
-				})
+				["errors"] = new JArray(exceptions.Select(ex => ex.GetErrorDetails()))
 			};
-			if (exception is AggregateException aggregateException)
-			{
-				var errors = new JArray();
-				foreach (var innerException in aggregateException.InnerExceptions)
-				{
-					var code = 500;
-					var message = innerException.Message;
-					var stacks = new JArray();
-					if (innerException is RemoteServerException remoteserverException)
-					{
-						code = (int)remoteserverException.StatusCode;
-						var response = remoteserverException.Body?.ToJson();
-						message = response?.Get<string>("Message") ?? remoteserverException.Message;
-						response?.Get<JArray>("StackTrace").ToList<string>().Select(stack => stack.Replace("\r", "").ToList("\n")).SelectMany(stack => stack).ForEach(stack => stacks.Add(stack));
-						stacks.Add("(root)" + remoteserverException.StackTrace);
-					}
-					else
-						stacks.Add(innerException.StackTrace);
-					errors.Add(new JObject
-					{
-						["code"] = code,
-						["message"] = message,
-						["stack"] = stacks
-					});
-				}
-				error = new JObject
-				{
-					["status"] = "Error",
-					["errors"] = errors
-				};
-			}
 			onCompleted?.Invoke(error);
 			return error;
+		}
+
+		static JObject GetErrorDetails(this Exception exception)
+		{
+			var code = 500;
+			var message = exception.Message;
+			var stacks = new JArray();
+			if (exception is RemoteServerException remoteServerException)
+			{
+				code = (int)remoteServerException.StatusCode;
+				JToken response = null;
+				try
+				{
+					response = remoteServerException.Body?.ToJson();
+				}
+				catch { } // the body is not JSON (HTML, plain text, ...)
+				message = response?.Get<string>("Message") ?? remoteServerException.Message;
+				response?.Get<JArray>("StackTrace")?.ToList<string>().Select(stack => stack.Replace("\r", "").ToList("\n")).SelectMany(stack => stack).ForEach(stack => stacks.Add(stack));
+				stacks.Add("(root)" + remoteServerException.StackTrace);
+			}
+			else
+				stacks.Add(exception.StackTrace);
+			return new JObject
+			{
+				["code"] = code,
+				["message"] = message,
+				["stack"] = stacks
+			};
 		}
 
 		static Func<string, string, string> Func_CallService => (service, requestInfo) =>
@@ -566,39 +559,42 @@ namespace net.vieapps.Services
 		public static object JsEvaluate(this string expression, JToken @object, JToken requestInfo, JToken @params, string jsFunctions, IDictionary<string, object> embedObjects, IDictionary<string, Type> embedTypes = null, int timeout = 0)
 		{
 			if (!string.IsNullOrWhiteSpace(expression))
-				using (var jsEngine = Extensions.JsEnginePool.GetEngine())
+			{
+				var jsEngine = Extensions.JsEnginePool.GetEngine();
+				var jsExpression = string.Empty;
+				var isTimeOut = false;
+				try
 				{
-					var jsExpression = string.Empty;
-					var isTimeOut = false;
-					try
-					{
-						jsExpression = expression.GetJsExpression(@object, requestInfo, @params, jsFunctions);
-						timeout = timeout > 0 ? timeout : UtilityService.GetAppSetting("JsEngine:ExecutionTimeout", "0").As<int>();
-						Extensions.GetEmbedObjects(embedObjects).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostObject(kvp.Key, kvp.Value));
-						Extensions.GetEmbedTypes(embedTypes).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostType(kvp.Key, kvp.Value));
-						var jsValue = timeout > 0
-							? UtilityService.ExecuteTask(() => jsEngine.Evaluate(jsExpression), timeout, () =>
-							{
-								isTimeOut = true;
-								jsEngine.Interrupt();
-							}, 1000).GetAwaiter().GetResult()
-							: jsEngine.Evaluate(jsExpression);
-						return jsValue is Undefined ? null : jsValue;
-					}
-					catch (Exception ex)
-					{
-						if (ex is JsRuntimeException)
-							throw new ServiceOperationException($"Error occurred while running JS code => {ex.Message}\n\nSource:\n{jsExpression}", ex);
-						if (ex is TimeoutException && isTimeOut)
-							throw new TimeoutException("JS execution timeout", ex);
-						throw;
-					}
-					finally
-					{
-						if (isTimeOut)
-							jsEngine.InnerEngine?.Dispose();
-					}
+					jsExpression = expression.GetJsExpression(@object, requestInfo, @params, jsFunctions);
+					timeout = timeout > 0 ? timeout : UtilityService.GetAppSetting("JsEngine:ExecutionTimeout", "0").As<int>();
+					Extensions.GetEmbedObjects(embedObjects).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostObject(kvp.Key, kvp.Value));
+					Extensions.GetEmbedTypes(embedTypes).Where(kvp => !string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null).ForEach(kvp => jsEngine.EmbedHostType(kvp.Key, kvp.Value));
+					var jsValue = timeout > 0
+						? UtilityService.ExecuteTask(() => jsEngine.Evaluate(jsExpression), timeout, () =>
+						{
+							isTimeOut = true;
+							jsEngine.Interrupt();
+						}, 1000).GetAwaiter().GetResult()
+						: jsEngine.Evaluate(jsExpression);
+					return jsValue is Undefined ? null : jsValue;
 				}
+				catch (Exception ex)
+				{
+					if (ex is JsRuntimeException)
+						throw new ServiceOperationException($"Error occurred while running JS code => {ex.Message}\n\nSource:\n{jsExpression}", ex);
+					if (ex is TimeoutException && isTimeOut)
+						throw new TimeoutException("JS execution timeout", ex);
+					throw;
+				}
+				finally
+				{
+					// interrupted by time-out => remove the engine from the pool (a new engine will be created to replace), otherwise return it to the pool
+					if (isTimeOut)
+						Extensions.JsEnginePool.DisposeEngine(jsEngine, true);
+					else
+						jsEngine.Dispose();
+				}
+			}
 			return null;
 		}
 

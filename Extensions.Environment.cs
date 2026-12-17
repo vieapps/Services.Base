@@ -30,11 +30,7 @@ namespace net.vieapps.Services
 					? "macOS"
 					: RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
 						? "Linux"
-#if NETSTANDARD2_0
-						: "Generic OS";
-#else
 						: RuntimeInformation.IsOSPlatform(OSPlatform.FreeBSD) ? "FreeBSD" : "Generic OS";
-#endif
 
 		/// <summary>
 		/// Gets the information of the runtime platform

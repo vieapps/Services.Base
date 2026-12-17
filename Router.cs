@@ -1,5 +1,6 @@
 ﻿#region Related components
 using System;
+using System.Linq;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -109,18 +110,20 @@ namespace net.vieapps.Services
 			OnConnectionBroken = websocket =>
 			{
 				var isBackup = false;
-				if (Router.RouterBackupWebSocketID.Equals(websocket.ID))
-				{
-					Router.RouterBackupWebSocketID = Guid.Empty;
-					Router.RouterBackupWebSocketState = "closed";
-					isBackup = true;
-				}
-				else
-				{
-					Router.RouterPrimaryWebSocketID = Guid.Empty;
-					Router.RouterPrimaryWebSocketState = "closed";
-				}
-				Router.ConnectRouterWebSocket(null, isBackup);
+				lock (Router.RouterWebSocketLock)
+					if (Router.RouterBackupWebSocketID.Equals(websocket.ID))
+					{
+						Router.RouterBackupWebSocketID = Guid.Empty;
+						Router.RouterBackupWebSocketState = "closed";
+						isBackup = true;
+					}
+					else
+					{
+						Router.RouterPrimaryWebSocketID = Guid.Empty;
+						Router.RouterPrimaryWebSocketState = "closed";
+					}
+				if (!Router.ChannelsAreClosedBySystem)
+					Router.ConnectRouterWebSocket(Router.RouterWebSocketLogger, isBackup);
 			},
 			OnMessageReceived = (websocket, _, buffer) => Router.OnRouterWebSocketMessageReceived?.Invoke(websocket, buffer.GetString())
 		};
@@ -144,27 +147,60 @@ namespace net.vieapps.Services
 
 		internal static string RouterBackupWebSocketState { get; set; } = "initializing";
 
+		static readonly object RouterWebSocketLock = new();
+
+		static ILogger RouterWebSocketLogger { get; set; }
+
+		// the latest 'Update' message of each channel (key: primary/backup + description) => re-sent when the web-socket is (re)connected
+		static ConcurrentDictionary<string, string> RouterWebSocketUpdateMessages { get; } = new();
+
+		/// <summary>
+		/// Gets the port of the router's statistics web-socket (default is 56429)
+		/// </summary>
+		/// <param name="isBackup"></param>
+		/// <returns></returns>
+		static int GetRouterWebSocketPort(bool isBackup)
+		{
+			var port = isBackup ? UtilityService.GetAppSetting("Router:Statistics:Port:Backup") : null;
+			port ??= UtilityService.GetAppSetting("Router:Statistics:Port");
+			return Int32.TryParse(port, out var value) && value > 0 ? value : 56429;
+		}
+
 		static void ConnectRouterWebSocket(ILogger logger = null, bool isBackup = false)
 		{
-			var uri = new Uri(Router.GetRouterStrInfo(isBackup));
-			var location = $"{uri.Scheme}://{uri.Host}:56429/";
-			var doConnect = isBackup
-				? Router.RouterBackupWebSocketID.Equals(Guid.Empty) && (Router.RouterBackupWebSocketState == "initializing" || Router.RouterBackupWebSocketState == "closed")
-				: Router.RouterPrimaryWebSocketID.Equals(Guid.Empty) && (Router.RouterPrimaryWebSocketState == "initializing" || Router.RouterPrimaryWebSocketState == "closed");
+			// keep the logger to use when re-connecting (from the 'OnConnectionBroken' handler)
+			if (logger != null)
+				Router.RouterWebSocketLogger = logger;
+			else
+				logger = Router.RouterWebSocketLogger;
 
-			if (doConnect)
+			// no backup router => nothing to connect
+			if (isBackup && !Router.GotBackupRouter())
+				return;
+
+			lock (Router.RouterWebSocketLock)
 			{
-				logger?.LogInformation($"Connect to Router websocket [{location}]");
+				var doConnect = isBackup
+					? Router.RouterBackupWebSocketID.Equals(Guid.Empty) && (Router.RouterBackupWebSocketState == "initializing" || Router.RouterBackupWebSocketState == "closed")
+					: Router.RouterPrimaryWebSocketID.Equals(Guid.Empty) && (Router.RouterPrimaryWebSocketState == "initializing" || Router.RouterPrimaryWebSocketState == "closed");
+				if (!doConnect)
+					return;
 				if (isBackup)
 					Router.RouterBackupWebSocketState = "connecting";
 				else
 					Router.RouterPrimaryWebSocketState = "connecting";
+			}
 
-				Router.RouterWebSocket.Connect
-				(
-					location,
-					websocket =>
-					{
+			var uri = new Uri(Router.GetRouterStrInfo(isBackup));
+			var location = $"{uri.Scheme}://{uri.Host}:{Router.GetRouterWebSocketPort(isBackup)}/";
+			logger?.LogInformation($"Connect to Router websocket [{location}]");
+
+			Router.RouterWebSocket.Connect
+			(
+				location,
+				websocket =>
+				{
+					lock (Router.RouterWebSocketLock)
 						if (isBackup)
 						{
 							Router.RouterBackupWebSocketID = websocket.ID;
@@ -175,15 +211,38 @@ namespace net.vieapps.Services
 							Router.RouterPrimaryWebSocketID = websocket.ID;
 							Router.RouterPrimaryWebSocketState = "connected";
 						}
-						logger?.LogInformation($"Router websocket was connected [{location} => {websocket.ID} ({isBackup})]");
-					},
-					exception =>
-					{
-						logger?.LogInformation($"Cannot connect to Router websocket => {exception.Message}", exception);
+					logger?.LogInformation($"Router websocket was connected [{location} => {websocket.ID} ({isBackup})]");
+
+					// (re)send the latest info of all channels
+					Router.SendUpdateMessagesAsync(isBackup, logger).Execute();
+				},
+				exception =>
+				{
+					// mark as closed => the next attempt can connect
+					lock (Router.RouterWebSocketLock)
+						if (isBackup)
+							Router.RouterBackupWebSocketState = "closed";
+						else
+							Router.RouterPrimaryWebSocketState = "closed";
+					logger?.LogInformation($"Cannot connect to Router websocket => {exception.Message}", exception);
+					if (!Router.ChannelsAreClosedBySystem)
 						Router.ConnectRouterWebSocketAsync(logger, isBackup).Execute();
-					}
-				);
-			}
+				}
+			);
+		}
+
+		static async Task SendUpdateMessagesAsync(bool isBackup, ILogger logger)
+		{
+			var prefix = $"{isBackup}|";
+			foreach (var kvp in Router.RouterWebSocketUpdateMessages.Where(kvp => kvp.Key.StartsWith(prefix)).ToList())
+				try
+				{
+					await Router.SendMessageToRouterAsync(kvp.Value, isBackup).ConfigureAwait(false);
+				}
+				catch (Exception ex)
+				{
+					logger?.LogInformation($"Cannot update connection info with Router => {ex.Message}", ex);
+				}
 		}
 
 		static async Task ConnectRouterWebSocketAsync(ILogger logger = null, bool isBackup = false)
@@ -225,7 +284,14 @@ namespace net.vieapps.Services
 		/// <returns></returns>
 		public static async Task<IWampChannel> OpenAsync(this IWampChannel wampChannel, CancellationToken cancellationToken = default)
 		{
-			await wampChannel.Open().WithCancellationToken(cancellationToken).ConfigureAwait(false);
+			// Open() throws synchronously when the channel is opening/opened (ArgumentException) => still throws as before
+			var openTask = wampChannel.Open();
+			try
+			{
+				await openTask.WithCancellationTokenAsync(cancellationToken).ConfigureAwait(false);
+			}
+			// cannot connect (router is not available, connection is broken, ...) => keep the channel, the 'ConnectionBroken' handler will re-connect
+			catch (Exception) when (!cancellationToken.IsCancellationRequested) { }
 			return wampChannel;
 		}
 
@@ -257,8 +323,8 @@ namespace net.vieapps.Services
 				catch { }
 				if (!Router.ChannelsAreClosedBySystem)
 				{
-					using (var reconnector = new WampChannelReconnector(wampChannel, () => wampChannel.OpenAsync()))
-						reconnector.Start();
+					using var reconnector = new WampChannelReconnector(wampChannel, () => wampChannel.OpenAsync());
+					reconnector.Start();
 				}
 			});
 			wampChannel.RealmProxy.Monitor.ConnectionError += new EventHandler<WampConnectionErrorEventArgs>((sender, args) =>
@@ -306,23 +372,30 @@ namespace net.vieapps.Services
 		/// <param name="description"></param>
 		public static async Task UpdateAsync(this IWampChannel wampChannel, long sessionID, string name, string description, ILogger logger = null, bool isBackup = false)
 		{
-			Router.ConnectRouterWebSocket(logger, isBackup);
-			var state = isBackup ? Router.RouterBackupWebSocketState : Router.RouterPrimaryWebSocketState;
-			while (state == null || state == "initializing" || state == "connecting")
+			// no backup router => nothing to update
+			if (isBackup && !Router.GotBackupRouter())
+				return;
+
+			// keep the latest info of the channel => will be (re)sent when the web-socket is (re)connected
+			var message = new JObject
 			{
-				await Task.Delay(UtilityService.GetRandomNumber(234, 567)).ConfigureAwait(false);
-				state = isBackup ? Router.RouterBackupWebSocketState : Router.RouterPrimaryWebSocketState;
+				["Command"] = "Update",
+				["SessionID"] = sessionID,
+				["Name"] = name,
+				["Description"] = description
+			}.AsString();
+			Router.RouterWebSocketUpdateMessages[$"{isBackup}|{description}"] = message;
+
+			Router.ConnectRouterWebSocket(logger, isBackup);
+			if (Router.GetRouterWebSocket(isBackup)?.State != System.Net.WebSockets.WebSocketState.Open)
+			{
+				logger?.LogInformation($"Router websocket is not connected, the connection info will be sent when connected [{sessionID} @ {name} - {description}]");
+				return;
 			}
 
 			try
 			{
-				await Router.SendMessageToRouterAsync(new JObject
-				{
-					["Command"] = "Update",
-					["SessionID"] = sessionID,
-					["Name"] = name,
-					["Description"] = description
-				}.AsString(), isBackup).ConfigureAwait(false);
+				await Router.SendMessageToRouterAsync(message, isBackup).ConfigureAwait(false);
 				logger?.LogInformation($"Update connection info with Router successful [{sessionID} @ {name} - {description}]");
 			}
 			catch (Exception ex)
@@ -935,11 +1008,7 @@ namespace net.vieapps.Services
 			if (newMaxCapacity < softMax)
 			{
 				Volatile.Write(ref this._softMax, newMaxCapacity);
-#if NETSTANDARD2_0
-				Volatile.Write(ref this._lastDecreaseTicks, (long)Environment.TickCount);
-#else
 				Volatile.Write(ref this._lastDecreaseTicks, Environment.TickCount64);
-#endif
 			}
 			else if (newMaxCapacity > softMax)
 				this.StartTimer();
@@ -975,11 +1044,7 @@ namespace net.vieapps.Services
 
 			try
 			{
-#if NETSTANDARD2_0
-				var now = (long)Environment.TickCount;
-#else
 				var now = Environment.TickCount64;
-#endif
 				var hardMax = Volatile.Read(ref this._hardMax);
 				var softMax = Volatile.Read(ref this._softMax);
 
@@ -1009,11 +1074,7 @@ namespace net.vieapps.Services
 			}
 		}
 
-#if NETSTANDARD2_0
-		static bool Elapsed(long now, long last, int milliseconds) => unchecked((int)(now - last)) >= milliseconds;
-#else
 		static bool Elapsed(long now, long last, int milliseconds) => (now - last) >= milliseconds;
-#endif
 		#endregion
 
 	}
