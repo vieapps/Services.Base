@@ -198,13 +198,56 @@ namespace net.vieapps.Services
 
 		#region Send service info to API Gateway
 		/// <summary>
-		/// Gets the invoke information
+		/// The identity of the (pseudo) controller of all HTTP services
 		/// </summary>
+		public const string HttpControllerID = "controller.services.http";
+
+		/// <summary>
+		/// Determines an identity is the identity of the (pseudo) controller of HTTP services
+		/// </summary>
+		/// <param name="controllerID">The identity of a controller</param>
 		/// <returns></returns>
-		public static string GetInvokeInfo()
+		public static bool IsHttpControllerID(string controllerID)
+			=> controllerID != null && controllerID.IsEndsWith(".services.http");
+
+		/// <summary>
+		/// Gets the invoke information (from the '/call-' arguments, fallback to the runtime information)
+		/// </summary>
+		/// <param name="args">The running (starting) arguments</param>
+		/// <returns></returns>
+		public static string GetInvokeInfo(IEnumerable<string> args = null)
 		{
-			var (User, Host, Platform, OS) = Extensions.GetRuntimeArguments();
-			return $"{User} [Host: {Host} - Platform: {Platform} @ {OS}]";
+			string get(string name)
+				=> args?.FirstOrDefault(arg => arg.IsStartsWith($"/call-{name}:"))?.Replace(StringComparison.OrdinalIgnoreCase, $"/call-{name}:", "").UrlDecode();
+			var (user, host, platform, os) = Extensions.GetRuntimeArguments();
+			return $"{get("user") ?? user} [Host: {get("host") ?? host} - Platform: {get("platform") ?? platform} @ {get("os") ?? os}]";
+		}
+
+		/// <summary>
+		/// Sends the service information to API Gateway
+		/// </summary>
+		/// <param name="serviceName">The service name</param>
+		/// <param name="args">The services' arguments (for prepare the unique name)</param>
+		/// <param name="running">The running state</param>
+		/// <param name="available">The available state</param>
+		/// <returns></returns>
+		public static void SendServiceInfo(string serviceName, IEnumerable<string> args, bool running, bool available = true)
+		{
+			if (!string.IsNullOrWhiteSpace(serviceName))
+				new CommunicateMessage("APIGateway")
+				{
+					Type = "Service#Info",
+					Data = new ServiceInfo
+					{
+						Name = serviceName.ToLower(),
+						UniqueName = Extensions.GetUniqueName(serviceName, args),
+						ControllerID = args?.FirstOrDefault(arg => arg.IsStartsWith("/controller-id:"))?.Replace("/controller-id:", "") ?? "Unknown",
+						InvokeInfo = Extensions.GetInvokeInfo(args),
+						Timestamp = running ? Process.GetCurrentProcess().StartTime : DateTime.Now,
+						Available = available,
+						Running = running
+					}.ToJson()
+				}.Send();
 		}
 
 		/// <summary>
@@ -217,23 +260,7 @@ namespace net.vieapps.Services
 		/// <param name="cancellationToken">The cancellation token</param>
 		/// <returns></returns>
 		public static Task SendServiceInfoAsync(string serviceName, IEnumerable<string> args, bool running, bool available = true, CancellationToken cancellationToken = default)
-		{
-			if (!string.IsNullOrWhiteSpace(serviceName))
-				new CommunicateMessage("APIGateway")
-				{
-					Type = "Service#Info",
-					Data = new ServiceInfo
-					{
-						Name = serviceName.ToLower(),
-						UniqueName = Extensions.GetUniqueName(serviceName, args),
-						ControllerID = args?.FirstOrDefault(arg => arg.IsStartsWith("/controller-id:"))?.Replace("/controller-id:", "") ?? "Unknown",
-						InvokeInfo = Extensions.GetInvokeInfo(),
-						Available = available,
-						Running = running
-					}.ToJson()
-				}.Send();
-			return Task.CompletedTask;
-		}
+			=> UtilityService.ExecuteTask(() => Extensions.SendServiceInfo(serviceName, args, running, available), cancellationToken);
 		#endregion
 
 		#region ReactiveX extensions

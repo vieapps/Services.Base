@@ -249,6 +249,16 @@ namespace net.vieapps.Services
 		/// <param name="running">The running state</param>
 		/// <param name="available">The available state</param>
 		/// <returns></returns>
+		protected virtual void SendServiceInfo(IEnumerable<string> args, bool running, bool available = true)
+			=> Extensions.SendServiceInfo(this.ServiceName, args, running, available);
+
+		/// <summary>
+		/// Sends the service information to API Gateway
+		/// </summary>
+		/// <param name="args">The arguments</param>
+		/// <param name="running">The running state</param>
+		/// <param name="available">The available state</param>
+		/// <returns></returns>
 		protected virtual Task SendServiceInfoAsync(IEnumerable<string> args, bool running, bool available = true)
 			=> Extensions.SendServiceInfoAsync(this.ServiceName, args, running, available, this.CancellationToken);
 		#endregion
@@ -2439,7 +2449,7 @@ namespace net.vieapps.Services
 			if (this.ServiceInstance != null)
 				try
 				{
-					await this.SendServiceInfoAsync(args, false, available).ConfigureAwait(false);
+					this.SendServiceInfo(args, false, available);
 				}
 				catch (Exception ex)
 				{
@@ -2613,7 +2623,14 @@ namespace net.vieapps.Services
 						}, (Int32.TryParse(UtilityService.GetAppSetting($"{this.ServiceName}:Timer:Interval:Sync"), out var syncInterval) && syncInterval > 0 ? syncInterval : 7) * 60);
 
 					// send the service information to API Gateway
-					this.SendServiceInfoAsync(args, true).Execute(ex => this.Logger?.LogInformation($"Error occurred while sending info to API Gateway => {ex.Message}", ex));
+					try
+					{
+						this.SendServiceInfo(args, true);
+					}
+					catch (Exception ex)
+					{
+						this.WriteServiceLog(UtilityService.NewUUID, $"Error occurred while sending info to API Gateway => {ex.Message}", ex);
+					}
 
 					// start to monitor the service
 					this.Monitor = "true".IsEquals(UtilityService.GetAppSetting($"{this.ServiceName}:Monitor"));
