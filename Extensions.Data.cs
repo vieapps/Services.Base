@@ -712,11 +712,8 @@ namespace net.vieapps.Services
 
 			var pageNumber = pagination["PageNumber"] != null && pagination["PageNumber"] is JValue pageNumberAsJValue && pageNumberAsJValue.Value != null
 				? pageNumberAsJValue.Value.CastAs<int>()
-				: 20;
-			if (pageNumber < 1)
-				pageNumber = 1;
-			else if (totalPages > 0 && pageNumber > totalPages)
-				pageNumber = totalPages;
+				: 1;
+			pageNumber = pageNumber < 1 ? 1 : totalPages > 0 && pageNumber > totalPages ? totalPages : pageNumber;
 
 			return (totalRecords, totalPages, pageSize, pageNumber);
 		}
@@ -739,9 +736,7 @@ namespace net.vieapps.Services
 				: totalPages;
 
 			var pageNumber = pagination.Get("PageNumber", 1);
-			pageNumber = pageNumber < 1
-				? 1
-				: totalPages > 0 && pageNumber > totalPages ? totalPages : pageNumber;
+			pageNumber = pageNumber < 1 ? 1 : totalPages > 0 && pageNumber > totalPages ? totalPages : pageNumber;
 
 			return (totalRecords, totalPages, pageSize, pageNumber);
 		}
@@ -778,6 +773,20 @@ namespace net.vieapps.Services
 		/// <returns></returns>
 		public static JObject GetPagination(this Tuple<long, int, int, int> pagination)
 			=> Extensions.GetPagination(pagination.Item1, pagination.Item2, pagination.Item3, pagination.Item4);
+
+		/// <summary>
+		/// Converts a paged search result into its cursor-based form: keeps the objects and,
+		/// when there is a next page, adds an opaque cursor for continuing the search
+		/// </summary>
+		/// <param name="json">The paged search result, with "FilterBy", "SortBy", "Pagination" (required) and "Objects"</param>
+		/// <param name="onCompleted">The action to run on the cursor-based result before it is returned</param>
+		/// <returns>
+		/// A new JSON object with "Objects" and, only when more pages are available, "Cursor":
+		/// the Base64Url string of the JSON that holds "FilterBy", "SortBy" and "Pagination" of the current page.
+		/// The cursor is not encrypted; the next page is the page number in the cursor plus one.
+		/// </returns>
+		public static JObject ToMcpCursor(this JObject json, Action<JObject> onCompleted = null)
+			=> MCP.McpExtensions.ToCursor(json, onCompleted);
 		#endregion
 
 		#region Caching

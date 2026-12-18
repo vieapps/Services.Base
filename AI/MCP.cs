@@ -494,7 +494,7 @@ namespace net.vieapps.Services.MCP
 						["description"] = "Free-text query applied to searchable properties."
 					}
 				}
-				: new JObject();
+				: new();
 
 			if (filterConditions.Count > 0)
 				filterByProperties["And"] = new JObject
@@ -747,13 +747,13 @@ namespace net.vieapps.Services.MCP
 				var updateInputSchema = inputSchema.Clone();
 				if (updateInputSchema != null)
 				{
-					var properties = updateInputSchema.Get<JObject>("properties") ?? new JObject();
+					var properties = updateInputSchema.Get<JObject>("properties") ?? new();
 					if (properties["ID"] == null)
 						properties.AddFirst(new JProperty("ID", idSchema["properties"]?["ID"]?.Clone()));
 
 					updateInputSchema["properties"] = properties;
 
-					var required = updateInputSchema.Get<JArray>("required") ?? new JArray();
+					var required = updateInputSchema.Get<JArray>("required") ?? new();
 					if (!required.Any(item => item?.ToString().IsEquals("ID") == true))
 						required.Insert(0, "ID");
 
@@ -876,6 +876,37 @@ namespace net.vieapps.Services.MCP
 				Type = "resources/updated",
 				Data = new JObject { ["URI"] = $"{@object?.ServiceName?.ToLower()}://{(objectName ?? @object?.ObjectName)?.ToLower()}/{@object?.ID}" }
 			}.Send();
+
+		/// <summary>
+		/// Converts a paged search result into its cursor-based form: keeps the objects and,
+		/// when there is a next page, adds an opaque cursor for continuing the search
+		/// </summary>
+		/// <param name="json">The paged search result, with "FilterBy", "SortBy", "Pagination" (required) and "Objects"</param>
+		/// <param name="onCompleted">The action to run on the cursor-based result before it is returned</param>
+		/// <returns>
+		/// A new JSON object with "Objects" and, only when more pages are available, "Cursor":
+		/// the Base64Url string of the JSON that holds "FilterBy", "SortBy" and "Pagination" of the current page.
+		/// The cursor is not encrypted; the next page is the page number in the cursor plus one.
+		/// </returns>
+		public static JObject ToCursor(this JObject json, Action<JObject> onCompleted = null)
+		{
+			var pagination = json.Get("Pagination", new JObject());
+			var objects = json.Get<JArray>("Objects");
+			var (_, totalPages, _, pageNumber) = pagination.GetPagination();
+			var cursor = new JObject
+			{
+				["Objects"] = objects
+			};
+			if (objects != null && objects.Count > 0 && totalPages > 0 && totalPages > pageNumber)
+				cursor["Cursor"] = new JObject
+				{
+					["FilterBy"] = json.Get<JObject>("FilterBy"),
+					["SortBy"] = json.Get<JObject>("SortBy"),
+					["Pagination"] = pagination
+				}.AsString().ToBase64Url();
+			onCompleted?.Invoke(cursor);
+			return cursor;
+		}
 	}
 
 	/// <summary>
@@ -901,12 +932,12 @@ namespace net.vieapps.Services.MCP
 		/// <summary>
 		/// Gets or Sets the collection of available resources
 		/// </summary>
-		public virtual ConcurrentDictionary<string, JObject> Resources { get; set; } = new ConcurrentDictionary<string, JObject>(StringComparer.OrdinalIgnoreCase);
+		public virtual ConcurrentDictionary<string, JObject> Resources { get; set; } = [with(StringComparer.OrdinalIgnoreCase)];
 
 		/// <summary>
 		/// Gets or Sets the collection of available tools
 		/// </summary>
-		public virtual ConcurrentDictionary<string, JObject> Tools { get; set; } = new ConcurrentDictionary<string, JObject>(StringComparer.OrdinalIgnoreCase);
+		public virtual ConcurrentDictionary<string, JObject> Tools { get; set; } = [with(StringComparer.OrdinalIgnoreCase)];
 
 		/// <summary>
 		/// Normalizes
